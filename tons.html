@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Acceso asistente · Dr. Paredes</title>
+<style>
+:root{--paper:#fbfbf9;--card:#fff;--ink:#17252e;--soft:#3f4d56;--faint:#6b7880;--ac:#1d5466;--ac2:#123c4a;--rule:#dde2e4;--bad:#b3261e;--serif:Georgia,'Newsreader',serif;--sans:system-ui,'Source Sans 3',sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+.wrap{max-width:540px;margin:0 auto;padding:20px 16px 50px}
+h1{font:600 24px var(--serif);color:var(--ac2);margin:0 0 4px}.lead{color:var(--faint);margin:0 0 16px;font-size:14px}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:10px 0 4px}
+input,select{width:100%;font:inherit;border:1.5px solid #b9c3c7;border-radius:10px;padding:11px;min-height:46px;background:var(--paper);color:var(--ink)}
+button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;border-radius:12px;padding:14px;width:100%;min-height:50px;margin-top:14px;cursor:pointer}
+button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{margin:0;padding:10px}
+.msg{margin-top:10px;font-size:14.5px}.bad{color:var(--bad)}.good{color:var(--ac)}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<h1>Acceso del asistente</h1>
+<p class="lead">Dr. Cristóbal Paredes · Informe una hora liberada o ingrese un paciente. El agente lo procesa en menos de 5 minutos.</p>
+
+<div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="pinok">Entrar</button></div>
+
+<div id="main" hidden>
+<div class="tabs"><button class="s" id="t1">Hora liberada</button><button class="s" id="t2">Paciente nuevo</button><button class="s" id="t3">Lista</button></div>
+
+<div class="box" id="p1">
+<label for="dia">Día</label><input id="dia" type="date">
+<label for="horas">Horas libres (ej: 10:00, 10:30, 15:00)</label><input id="horas" placeholder="10:00, 10:30">
+<button id="send1">Informar hora liberada</button>
+</div>
+
+<div class="box" id="p2" hidden>
+<label for="nombre">Nombre completo</label><input id="nombre">
+<label for="rut">RUT <small>(opcional)</small></label><input id="rut" placeholder="12.345.678-5">
+<label for="tel">WhatsApp</label><input id="tel" type="tel" placeholder="+56 9 1234 5678">
+<label for="trat">Tratamiento <small>(opcional)</small></label><input id="trat">
+<label for="cita">Cita actual (para adelantar) <small>(opcional)</small></label><input id="cita" type="date">
+<label>Días que le acomodan</label>
+<div class="days" id="dias"></div>
+<label for="franja">Franja</label><select id="franja"><option value="MT">Mañana y tarde</option><option value="M">Solo mañana</option><option value="T">Solo tarde</option></select>
+<button id="send2">Ingresar paciente</button>
+</div>
+<div class="box" id="p3" hidden>
+<input id="q" placeholder="Buscar nombre o teléfono" style="margin-bottom:8px">
+<div class="msg" id="lts"></div><div id="lst"></div>
+</div>
+<div class="msg" id="msg"></div>
+</div>
+</div>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),RELAY=(window.LP_CONFIG&&window.LP_CONFIG.relay)||'';
+let PIN=sessionStorage.getItem('pin')||'';
+const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+$('#dias').innerHTML=DIAS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${[0,2,3,4].includes(i)?'checked':''}>${d}</label>`).join('');
+function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
+$('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)sessionStorage.setItem('pin',PIN);show()};
+function tab(n){['p1','p2','p3'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
+$('#t1').onclick=()=>tab(0);$('#t2').onclick=()=>tab(1);$('#t3').onclick=()=>tab(2);
+function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+c}
+async function enviar(payload){
+ if(!RELAY){msg('Modo de prueba: no hay receptor configurado, nada se envió.','bad');return}
+ payload.pin=PIN;
+ try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+  const j=await r.json();
+  if(j.ok){msg('Enviado. El agente lo procesa en menos de 5 minutos.','good');return true}
+  if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}
+  else if(j.error==='bloqueado')msg('Demasiados intentos. Espere una hora.','bad');
+  else msg('No se pudo enviar. Revise los datos.','bad');
+ }catch(e){
+  try{await fetch(RELAY,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});msg('Enviado (sin confirmación del servidor). Si la clave es incorrecta no se procesará.','good')}catch(_){msg('Sin conexión.','bad')}
+ }
+}
+$('#send1').onclick=()=>{
+ const dia=$('#dia').value,horas=$('#horas').value.split(/[ ,;]+/).filter(Boolean).map(h=>/^\d{1,2}:\d{2}$/.test(h)?h.padStart(5,'0'):null);
+ if(!dia||!horas.length||horas.includes(null)){msg('Indique el día y horas válidas (ej: 10:00, 10:30).','bad');return}
+ enviar({tipo:'hora',dia,horas})};
+$('#send2').onclick=async()=>{
+ const nombre=$('#nombre').value.trim(),tel=$('#tel').value.replace(/\D/g,'');
+ if(nombre.length<5||tel.length<9){msg('Nombre completo y WhatsApp son obligatorios.','bad');return}
+ const fr=$('#franja').value,disp=[];[...document.querySelectorAll('#dias input:checked')].forEach(c=>{for(const f of fr)disp.push([+c.value,f])});
+ const ok=await enviar({tipo:'paciente',nombre,rut:$('#rut').value.trim(),telefono:tel,tratamiento:$('#trat').value.trim(),cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true});
+ if(ok)['nombre','rut','tel','trat','cita'].forEach(i=>$('#'+i).value='')};
+let FILAS=[];
+const E=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function cargar(){
+ if(!RELAY){$('#lts').textContent='Modo de prueba.';return}
+ $('#lts').textContent='Cargando…';
+ try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
+  const j=await r.json();
+  if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
+  FILAS=j.filas;$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+ }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
+}
+function pintar(){
+ const q=$('#q').value.toLowerCase();
+ $('#lst').innerHTML=FILAS.filter(f=>!q||(f.nombre+f.telefono).toLowerCase().includes(q)).map(f=>`<div class="box" style="padding:12px;margin:8px 0">
+ <b>${f.orden?'#'+f.orden+' · ':''}${E(f.nombre)}</b> <small>${E(f.estado)}</small><br>
+ <a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a><br>
+ <small>${E(f.tratamiento)}${f.cita_actual?' · cita '+E(f.cita_actual):''}<br>Puede: ${E(f.horarios||'sin horarios')} · ofertas ${f.ofertas}${f.intentos?' · '+f.intentos+' sin agendar':''}${f.control?' · control '+E(f.control):''}</small>
+ <div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'no_responde')">No responde</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'agendo')">Agendó</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'nota')">Nota</button></div></div>`).join('')||'<div class="msg">Sin resultados.</div>'}
+$('#q').oninput=pintar;
+async function acc(id,a){
+ const p={tipo:'accion',id,accion:a};
+ if(a==='agendo'){const c=prompt('Fecha de la cita (AAAA-MM-DD), opcional');if(c===null)return;if(c)p.cita=c}
+ if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
+ await enviar(p)}
+show();
+</script></body></html>
