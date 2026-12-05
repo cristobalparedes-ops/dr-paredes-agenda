@@ -17,13 +17,14 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 .msg{margin-top:10px;font-size:14.5px}.bad{color:var(--bad)}.good{color:var(--ac)}
 .days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
 [hidden]{display:none!important}
-</style></head><body><div class="wrap">
+.fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.row:first-child{border-top:0}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#b9c3c7}.dot.g{background:#1b7a3d}.dot.y{background:#a05a00}.dot.r{background:#b3261e}</style></head><body><div class="wrap">
 <h1>Acceso del asistente</h1>
 <p class="lead">Dr. Cristóbal Paredes · Informe una hora liberada o ingrese un paciente. El agente lo procesa en menos de 5 minutos.</p>
 
 <div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="pinok">Entrar</button></div>
 
 <div id="main" hidden>
+<div id="fresh"></div>
 <div class="tabs"><button class="s" id="t1">Hora liberada</button><button class="s" id="t2">Paciente nuevo</button><button class="s" id="t3">Lista</button></div>
 
 <div class="box" id="p1">
@@ -59,7 +60,7 @@ const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 $('#dias').innerHTML=DIAS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${[0,2,3,4].includes(i)?'checked':''}>${d}</label>`).join('');
 function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
 $('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)sessionStorage.setItem('pin',PIN);show()};
-function tab(n){['p1','p2','p3'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
+function tab(n){if(n!==2)cargar();['p1','p2','p3'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
 $('#t1').onclick=()=>tab(0);$('#t2').onclick=()=>tab(1);$('#t3').onclick=()=>tab(2);
 function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+c}
 async function enviar(payload){
@@ -85,6 +86,19 @@ $('#send2').onclick=async()=>{
  const fr=$('#franja').value,disp=[];[...document.querySelectorAll('#dias input:checked')].forEach(c=>{for(const f of fr)disp.push([+c.value,f])});
  const ok=await enviar({tipo:'paciente',nombre,rut:$('#rut').value.trim(),telefono:tel,tratamiento:$('#trat').value.trim(),cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true});
  if(ok)['nombre','rut','tel','trat','cita'].forEach(i=>$('#'+i).value='')};
+
+function ago(s){if(s==null||isNaN(s))return 'sin datos';const m=Math.floor(s/60);return m<1?'ahora':m<120?'hace '+m+' min':m<2880?'hace '+Math.floor(m/60)+' h':'hace '+Math.floor(m/1440)+' días'}
+function col(s,v,a){return s==null?'r':s<=v*60?'g':s<=a*60?'y':'r'}
+function frescura(e,lat){
+ e=e||{};const now=Date.now()/1000,sc=e.scraper_epoch?now-e.scraper_epoch:null,so=e.solicitudes_epoch?now-e.solicitudes_epoch:null,la=lat==null?null:lat*60;
+ const cA=col(la,15,45),cS=col(sc,45,120),cP=col(so,15,45);
+ let ban,cls;
+ if(cA==='r'){ban='⚠ DATOS DESACTUALIZADOS: el sistema no reporta '+ago(la)+'. El Mac puede estar apagado o sin internet; lo que ves puede no ser lo último.';cls='r'}
+ else if(cS==='r'||cP==='r'){ban='⚠ Parte de la información está atrasada (ver abajo).';cls='y'}
+ else{ban='✔ Todo al día · el sistema reportó '+ago(la);cls='g'}
+ const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+ const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
+ return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
 let FILAS=[];
 function confirmar(a){
  $('#conf').innerHTML=a.length?'<div class="box" style="border-color:#a05a00"><b>Horas por confirmar</b>'+a.map(h=>`<div style="margin-top:8px">${E(h.dia)} ${E(h.hora)} · ${h.candidatos} candidato(s)<div style="display:flex;gap:6px"><button style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'confirmar_hora')">Confirmar y contactar</button><button class="s" style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'descartar_hora')">Descartar</button></div></div>`).join('')+'</div>':''}
@@ -96,7 +110,7 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
-  FILAS=j.filas;confirmar(j.confirmar||[]);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
 function pintar(){
@@ -112,5 +126,5 @@ async function acc(id,a){
  if(a==='agendo'){const c=prompt('Fecha de la cita (AAAA-MM-DD), opcional');if(c===null)return;if(c)p.cita=c}
  if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
  await enviar(p)}
-show();
+show();if(PIN)cargar();setInterval(()=>PIN&&cargar(),60000);
 </script></body></html>

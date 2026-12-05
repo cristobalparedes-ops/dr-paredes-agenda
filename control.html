@@ -21,7 +21,7 @@ button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;borde
 .alert.w{border-color:var(--warn);background:#fff4e0}
 .msg{font-size:14px;margin-top:8px}.bad{color:var(--bad)}
 [hidden]{display:none!important}
-</style></head><body><div class="wrap">
+.fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.dot.y{background:#a05a00}</style></head><body><div class="wrap">
 <h1>Panel de control</h1>
 <p class="lead">Funciona aunque tu Mac esté apagado. Una pausa se aplica en menos de 5 minutos cuando el Mac vuelve a estar encendido.</p>
 
@@ -29,6 +29,7 @@ button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;borde
 
 <div id="main" hidden>
 <div id="alerts"></div>
+<div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
 <div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
 <div class="box" id="rbox" hidden><b>Auto-pausa del agente</b><div id="rmot" class="msg"></div><button id="rean">Ya lo corregí: reanudar</button></div>
@@ -43,12 +44,25 @@ let PIN=sessionStorage.getItem('apin')||'';
 const SW=[['pausa_total','Pausar TODO','Detiene envíos, ofertas, lectura de agenda e ingresos'],['pausa_pacientes','Mensajes a pacientes','Ofertas y confirmaciones por WhatsApp'],['pausa_dr','Mensajes a ti','Resumen diario y alertas por WhatsApp'],['pausa_detector','Detector de horas libres','No se crean horas nuevas desde la agenda'],['pausa_formulario','Ingresos por formulario y TONS','No se procesan nuevas solicitudes']];
 function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
 async function call(d){const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:PIN},d))});return r.json()}
+
+function ago(s){if(s==null||isNaN(s))return 'sin datos';const m=Math.floor(s/60);return m<1?'ahora':m<120?'hace '+m+' min':m<2880?'hace '+Math.floor(m/60)+' h':'hace '+Math.floor(m/1440)+' días'}
+function col(s,v,a){return s==null?'r':s<=v*60?'g':s<=a*60?'y':'r'}
+function frescura(e,lat){
+ e=e||{};const now=Date.now()/1000,sc=e.scraper_epoch?now-e.scraper_epoch:null,so=e.solicitudes_epoch?now-e.solicitudes_epoch:null,la=lat==null?null:lat*60;
+ const cA=col(la,15,45),cS=col(sc,45,120),cP=col(so,15,45);
+ let ban,cls;
+ if(cA==='r'){ban='⚠ DATOS DESACTUALIZADOS: el sistema no reporta '+ago(la)+'. El Mac puede estar apagado o sin internet; lo que ves puede no ser lo último.';cls='r'}
+ else if(cS==='r'||cP==='r'){ban='⚠ Parte de la información está atrasada (ver abajo).';cls='y'}
+ else{ban='✔ Todo al día · el sistema reportó '+ago(la);cls='g'}
+ const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+ const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
+ return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
 function dot(c){return `<span class="dot ${c}"></span>`}
 function pintar(j){
  const e=j.estado||{},c=j.control||{};let al='';
  if(j.caida||(j.latido_min!=null&&j.latido_min>45))al+=`<div class="alert"><b>El agente no responde</b> hace ${E(j.latido_min)} min. El Mac puede estar apagado, dormido o sin internet.</div>`;
  if(e.auto_pausa)al+=`<div class="alert w"><b>Pausa automática:</b> ${E(e.auto_pausa)}</div>`;
- $('#alerts').innerHTML=al;
+ $('#alerts').innerHTML=al;$('#fresh').innerHTML=frescura(e,j.latido_min);
  const lat=j.latido_min==null?'sin datos':'hace '+j.latido_min+' min';
  $('#st').innerHTML=[[dot(j.latido_min!=null&&j.latido_min<=15?'g':'r')+'Agente del Mac',lat],[dot(e.bridge?'g':'r')+'WhatsApp',e.bridge?'conectado':'desconectado'],[dot(e.scraper_min!=null&&e.scraper_min<=120?'g':'y')+'Lectura de agenda',e.scraper_min==null?'—':'hace '+e.scraper_min+' min'],[dot('g')+'En cola / ofertas activas / por confirmar',(e.cola||0)+' / '+(e.ofertas_activas||0)+' / '+(e.por_confirmar||0)],[dot('g')+'Pacientes en espera',e.en_espera||0],[dot(e.envio_pacientes?'g':'y')+'Envío a pacientes',e.envio_pacientes?'activo':'apagado (borrador)']].map(x=>`<div class="row"><span>${x[0]}</span><b>${E(x[1])}</b></div>`).join('');
  $('#sw').innerHTML=SW.map(s=>`<div class="row"><div><b>${s[1]}</b><small>${s[2]}</small></div><button class="sw ${c[s[0]]?'on':''}" data-k="${s[0]}" data-v="${c[s[0]]?0:1}" aria-label="${s[1]}"></button></div>`).join('');
