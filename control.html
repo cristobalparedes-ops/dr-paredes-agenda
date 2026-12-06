@@ -32,6 +32,12 @@ button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;borde
 <div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
 <div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
+<div class="box"><b>Destinatarios de avisos</b><p class="lead" style="margin:2px 0 6px">Personas que reciben avisos por WhatsApp. Tú recibes todo siempre.</p><div id="dl"></div>
+<div style="margin-top:10px"><input id="dn" placeholder="Nombre (ej: Asistente TONS)" style="margin-bottom:6px"><input id="dt" type="tel" placeholder="WhatsApp (+56 9 1234 5678)" style="margin-bottom:6px">
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="alertas" style="width:auto;min-height:0"> Alertas del sistema</label>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="horas" checked style="width:auto;min-height:0"> Horas por confirmar</label>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="resumen" style="width:auto;min-height:0"> Resumen diario</label>
+<button id="da">Agregar destinatario</button></div></div>
 <div class="box" id="rbox" hidden><b>Auto-pausa del agente</b><div id="rmot" class="msg"></div><button id="rean">Ya lo corregí: reanudar</button></div>
 <button id="rf" style="background:none;color:var(--ac);border:1.5px solid var(--ac)">Actualizar</button>
 <div class="msg" id="msg"></div>
@@ -67,6 +73,7 @@ function pintar(j){
  $('#st').innerHTML=[[dot(j.latido_min!=null&&j.latido_min<=15?'g':'r')+'Agente del Mac',lat],[dot(e.bridge?'g':'r')+'WhatsApp',e.bridge?'conectado':'desconectado'],[dot(e.scraper_min!=null&&e.scraper_min<=120?'g':'y')+'Lectura de agenda',e.scraper_min==null?'—':'hace '+e.scraper_min+' min'],[dot('g')+'En cola / ofertas activas / por confirmar',(e.cola||0)+' / '+(e.ofertas_activas||0)+' / '+(e.por_confirmar||0)],[dot('g')+'Pacientes en espera',e.en_espera||0],[dot(e.envio_pacientes?'g':'y')+'Envío a pacientes',e.envio_pacientes?'activo':'apagado (borrador)']].map(x=>`<div class="row"><span>${x[0]}</span><b>${E(x[1])}</b></div>`).join('');
  $('#sw').innerHTML=SW.map(s=>`<div class="row"><div><b>${s[1]}</b><small>${s[2]}</small></div><button class="sw ${c[s[0]]?'on':''}" data-k="${s[0]}" data-v="${c[s[0]]?0:1}" aria-label="${s[1]}"></button></div>`).join('');
  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>cambiar(b.dataset.k,+b.dataset.v));
+ $('#dl').innerHTML=(c.destinatarios||[]).map(d=>`<div class="row"><div><b>${E(d.nombre)}</b><small>+${E(d.tel)} · ${E(d.eventos.join(', '))}</small></div><button class="sw" style="width:auto;height:auto;padding:6px 12px;border-radius:8px;background:none;color:#b3261e;border:1.5px solid #b3261e;font-size:14px" onclick="quitar('${E(d.id)}')">Quitar</button></div>`).join('')||'<small>Solo tú, por ahora.</small>';
  $('#rbox').hidden=!(e.auto_pausa&&e.auto_pausa_tipo==='manual');$('#rmot').textContent=e.auto_pausa||'';
 }
 async function cargar(d){
@@ -77,6 +84,8 @@ async function cargar(d){
 }
 function cambiar(k,v){cargar({tipo:'control',clave:k,valor:v})}
 $('#ok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN){sessionStorage.setItem('apin',PIN);show();cargar()}};
+function quitar(id){if(confirm('¿Quitar este destinatario?'))cargar({tipo:'control',clave:'dest_del',id})}
+$('#da').onclick=()=>{const ev=[...document.querySelectorAll('.de:checked')].map(x=>x.value);if(!ev.length){$('#msg').textContent='Marca al menos un tipo de aviso.';return}cargar({tipo:'control',clave:'dest_add',nombre:$('#dn').value,tel:$('#dt').value,eventos:ev}).then(()=>{$('#dn').value='';$('#dt').value=''})};
 $('#rean').onclick=()=>cargar({tipo:'control',clave:'reanudar'});
 $('#rf').onclick=()=>cargar();
 show();if(PIN)cargar();setInterval(()=>PIN&&cargar(),60000);
