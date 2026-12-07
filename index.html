@@ -3,14 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Aviso de horas · Dr. Cristóbal Paredes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light;--paper:#fbfbf9;--panel:#f0f3f4;--card:#fff;--ink:#17252e;--soft:#3f4d56;--faint:#6b7880;--ac:#1d5466;--ac2:#123c4a;--wash:rgba(29,84,102,.08);--rule:#dde2e4;--rule2:#b9c3c7;--bad:#b3261e;--serif:'Newsreader',Georgia,serif;--sans:'Source Sans 3',system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#121a1f;--panel:#1a252b;--card:#1a252b;--ink:#e8ecee;--soft:#c2cbcf;--faint:#8e9aa0;--ac:#7fbccd;--ac2:#a9d5e2;--wash:rgba(127,188,205,.12);--rule:#2a363d;--rule2:#3a4952;--bad:#f2887f}}
+:root{color-scheme:dark;--paper:#161111;--panel:#1f1919;--card:#1f1919;--ink:#f3ede7;--soft:#d2c9c2;--faint:#9d918a;--ac:#f26b4a;--ac2:#f26b4a;--wash:rgba(242,107,74,.16);--rule:#352c2b;--rule2:#52474a;--bad:#ff8f7e;--serif:'Archivo',system-ui,sans-serif;--sans:'Archivo',system-ui,sans-serif}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:560px;margin:0 auto;padding:22px 18px 56px}
-.hero{margin:-22px -18px 0;background:#000;overflow:hidden}.hero img{display:block;width:100%;height:auto}
 .brand{display:flex;align-items:center;gap:14px;padding:16px 0 18px;border-bottom:1px solid var(--rule)}
 .mono{flex:none;width:54px;height:54px;border-radius:50%;background:var(--ac2);color:var(--paper);display:grid;place-items:center;font:600 22px var(--serif);letter-spacing:.02em}
 .brand b{display:block;font:600 18px/1.25 var(--serif);color:var(--ac2)}.brand span{font-size:13.5px;color:var(--faint)}
@@ -39,9 +37,22 @@ input.err{border-color:var(--bad)}.msg{color:var(--bad);font-size:13.5px;margin-
 .ok h2{font:600 26px var(--serif);color:var(--ac2);margin:0 0 8px}.ok p{color:var(--soft);margin:6px 0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .demo{background:var(--wash);border-left:4px solid var(--ac);padding:8px 12px;border-radius:6px;font-size:13.5px;margin-bottom:14px}
-.canal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}.canal .tg{margin:0;display:block}.canal .tg span{height:100%;display:flex;align-items:center;justify-content:center}</style></head><body><div class="wrap">
-<div class="hero"><img src="firma.jpg" alt="Dr. Cristóbal Paredes" width="1179" height="379"></div>
-<div class="brand"><div><b>Odontología · Rehabilitación oral e implantología</b><span>Clínica Rehabilitación Oral: Dr. Cristóbal Paredes P.</span></div></div>
+.canal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}.canal .tg{margin:0;display:block}.canal .tg span{height:100%;display:flex;align-items:center;justify-content:center}
+.hero{position:relative;margin:-22px -18px 0;background:#161111;overflow:hidden;height:340px}
+.hero .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:18% 12%;filter:brightness(.9)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,17,17,0) 35%,#161111 96%)}
+.hero .fi{position:absolute;z-index:2;left:0;right:0;bottom:6px;width:100%;height:auto}
+.tag{display:inline-block;background:var(--ac);color:#1a1212!important;font:700 11.5px var(--sans)!important;letter-spacing:.16em;text-transform:uppercase;padding:7px 12px;margin-bottom:12px}
+.brand{padding:6px 0 20px}.brand b{font:700 19px/1.25 var(--sans);color:var(--ink)}.brand span:not(.tag){font-size:14px;color:var(--faint)}
+h1{font:800 30px/1.15 var(--sans);color:var(--ink);letter-spacing:-.01em}.ok h2{color:var(--ink);font-weight:800}
+legend{background:var(--ac);color:#1a1212;padding:4px 10px;border-radius:0;font-weight:700;letter-spacing:.14em}
+fieldset{border-radius:6px;border-color:var(--rule)}
+input[type=text],input[type=tel],input[type=email],input[type=date],select{background:#161111;border-radius:6px}
+.tg span{border-radius:6px;background:#161111}.quick button{border-radius:6px}.go{border-radius:6px;color:#1a1212;font-weight:700;letter-spacing:.02em}
+.ok .tick{color:#1a1212}.cons input{accent-color:var(--ac)}
+</style></head><body><div class="wrap">
+<div class="hero"><img class="ph" src="hero.jpg" alt="Dr. Cristóbal Paredes" width="800" height="715"><img class="fi" src="firma.png" alt="Dr. Cristóbal Paredes" width="900" height="289"></div>
+<div class="brand"><div><span class="tag">Lista de espera</span><b>Odontología · Rehabilitación oral e implantología</b><span>Clínica Rehabilitación Oral: Dr. Cristóbal Paredes P.</span></div></div>
 
 <div id="app">
 <h1>Le avisamos si se libera una hora</h1>
