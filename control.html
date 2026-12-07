@@ -27,11 +27,11 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <div class="qrov" id="qrov" hidden><h2>Escanee para entrar a la lista de espera</h2><img src="qr.svg" alt="Código QR del formulario"><p>Apunte la cámara del celular al código</p><p>cristobalparedes-ops.github.io/dr-paredes-agenda</p><button id="qrx">Cerrar</button></div>
 <h1>Panel de control</h1>
 <p class="lead">Funciona aunque tu Mac esté apagado. Una pausa se aplica en menos de 5 minutos cuando el Mac vuelve a estar encendido.</p>
-<a class="btn" href="tons.html" onclick="SAVE('pin',PIN)" style="display:block;text-align:center;text-decoration:none;font:600 17px system-ui,sans-serif;background:#123c4a;color:#fff;border-radius:12px;padding:15px;margin:0 0 14px">Lista de pacientes y gestión (ofrecer horas, confirmar) →</a>
 
-<div class="box" id="pinbox"><label for="pin">Clave del Dr.</label><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px"><input id="rec" type="checkbox" checked style="width:auto;min-height:0"> Recordar en este dispositivo</label><button id="ok">Entrar</button><div class="msg bad" id="pe"></div></div>
+<div class="box" id="pinbox"><label for="pin">Clave del Dr.</label><input id="pin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px"><input id="ver" type="checkbox" style="width:auto;min-height:0"> Mostrar clave</label><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:6px"><input id="rec" type="checkbox" checked style="width:auto;min-height:0"> Recordar en este dispositivo</label><button id="ok">Entrar</button><div class="msg bad" id="pe"></div></div>
 
 <div id="main" hidden>
+<a class="btn" href="tons.html" onclick="SAVE('pin',PIN)" style="display:block;text-align:center;text-decoration:none;font:600 17px system-ui,sans-serif;background:#123c4a;color:#fff;border-radius:12px;padding:15px;margin:0 0 14px">Lista de pacientes y gestión (ofrecer horas, confirmar) →</a>
 <div id="alerts"></div>
 <div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
@@ -126,11 +126,12 @@ function pagHtml(pa,acc){const l=(pa&&pa.lista)||[],c=(pa&&pa.confirmaciones)||[
  return h}
 async function cargar(d){
  try{const j=await call(d||{tipo:'estado'});
-  if(!j.ok){if(j.error==='pin'){PIN='';localStorage.removeItem('apin');sessionStorage.removeItem('apin');show();$('#pe').textContent='Clave incorrecta'}else $('#msg').textContent=j.error==='datos'?'Datos no válidos: revisa motivo, fechas y horas.':j.error==='maximo'?'Demasiados registros: quita alguno.':'Bloqueado: espere una hora.';return}
+  if(!j.ok){if(j.error==='pin'){PIN='';localStorage.removeItem('apin');sessionStorage.removeItem('apin');show();$('#pe').textContent='Clave incorrecta'}else{const m=j.error==='datos'?'Datos no válidos: revisa motivo, fechas y horas.':j.error==='maximo'?'Demasiados registros: quita alguno.':'Clave bloqueada por demasiados intentos fallidos. Espere una hora e intente de nuevo.';$('#msg').textContent=m;$('#pe').textContent=m;if(j.error==='bloqueado'){PIN='';localStorage.removeItem('apin');sessionStorage.removeItem('apin');show()}};return}
   pintar(j);$('#msg').textContent='Actualizado '+new Date().toLocaleTimeString()
  }catch(e){$('#msg').textContent='Sin conexión'}
 }
 function cambiar(k,v){cargar({tipo:'control',clave:k,valor:v})}
+$('#ver').onchange=()=>{$('#pin').style.webkitTextSecurity=$('#ver').checked?'none':'disc'};
 $('#ok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN){SAVE('apin',PIN);show();cargar()}};
 function quitar(id){if(confirm('¿Quitar este destinatario?'))cargar({tipo:'control',clave:'dest_del',id})}
 $('#da').onclick=()=>{const ev=[...document.querySelectorAll('.de:checked')].map(x=>x.value);if(!ev.length){$('#msg').textContent='Marca al menos un tipo de aviso.';return}cargar({tipo:'control',clave:'dest_add',nombre:$('#dn').value,tel:$('#dt').value,eventos:ev}).then(()=>{$('#dn').value='';$('#dt').value=''})};
