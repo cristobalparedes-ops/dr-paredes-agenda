@@ -35,6 +35,7 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
 <div class="box"><b>Asistencia a citas</b><p class="lead" style="margin:2px 0 6px">El asistente confirma por WhatsApp si cada paciente llegó. Se actualiza solo.</p><div id="as"></div></div>
+<div id="pg"></div>
 <div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
 <div class="box"><b>Bloqueos de agenda</b><p class="lead" style="margin:2px 0 6px">Fechas u horas en que NO se ofrecen horas a pacientes: vacaciones, congresos, almuerzo, reuniones. Se aplica en menos de 5 minutos.</p><div id="bl"></div>
 <div style="margin-top:10px"><input id="bm" placeholder="Motivo (ej: Vacaciones, Congreso SORCH)" style="margin-bottom:6px">
@@ -87,7 +88,7 @@ function pintar(j){
  $('#sw').innerHTML=SW.map(s=>`<div class="row"><div><b>${s[1]}</b><small>${s[2]}</small></div><button class="sw ${c[s[0]]?'on':''}" data-k="${s[0]}" data-v="${c[s[0]]?0:1}" aria-label="${s[1]}"></button></div>`).join('');
  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>cambiar(b.dataset.k,+b.dataset.v));
  $('#dl').innerHTML=(c.destinatarios||[]).map(d=>`<div class="row"><div><b>${E(d.nombre)}</b><small>+${E(d.tel)} · ${E(d.eventos.join(', '))}</small></div><button class="sw" style="width:auto;height:auto;padding:6px 12px;border-radius:8px;background:none;color:#b3261e;border:1.5px solid #b3261e;font-size:14px" onclick="quitar('${E(d.id)}')">Quitar</button></div>`).join('')||'<small>Solo tú, por ahora.</small>';
- pintarBloq(c.bloqueos);$('#as').innerHTML=asHtml(e.asistencia);$('#rbox').hidden=!(e.auto_pausa&&e.auto_pausa_tipo==='manual');$('#rmot').textContent=e.auto_pausa||'';
+ pintarBloq(c.bloqueos);$('#as').innerHTML=asHtml(e.asistencia);$('#pg').innerHTML=pagHtml(e.por_agendar,false);$('#rbox').hidden=!(e.auto_pausa&&e.auto_pausa_tipo==='manual');$('#rmot').textContent=e.auto_pausa||'';
 }
 
 const DN=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
@@ -112,6 +113,13 @@ function asHtml(a,acc){if(!a||!a.recientes)return '<small>Sin datos todavía.</s
  const hd=`<div class="row"><span>Llegaron</span><b>${a.llegaron||0}</b></div><div class="row"><span>No llegaron</span><b>${a.no_llegaron||0}</b></div><div class="row"><span>Por confirmar (preguntado al asistente)</span><b>${a.por_confirmar||0}</b></div><div class="row"><span>Agendadas, aún sin pasar</span><b>${a.agendadas||0}</b></div>`;
  const fl=a.recientes.map(c=>`<div class="row"><div><b>${E(c.nombre)}</b><small>${E(c.fecha_hora.slice(8,10)+'/'+c.fecha_hora.slice(5,7)+' '+(c.fecha_hora.slice(11)==='23:00'&&c.origen==='tons_fecha'?'':c.fecha_hora.slice(11)))}${c.por?' · informó '+E(c.por):''}</small></div><div style="text-align:right"><span class="ast ${cl[c.estado]||'ag'}">${E(c.estado)}</span>${acc&&(c.estado==='por confirmar')?`<div style="display:flex;gap:6px;margin-top:4px"><button class="s" style="margin:0;padding:6px 10px;min-height:36px;font-size:13px" onclick="asis(${c.id},'asistio')">Llegó</button><button class="s" style="margin:0;padding:6px 10px;min-height:36px;font-size:13px" onclick="asis(${c.id},'no_asistio')">No llegó</button></div>`:''}</div></div>`).join('');
  return hd+(fl?'<div style="margin-top:8px"><b>Últimas citas</b></div>'+fl:'')}
+
+function pagHtml(pa,acc){const l=(pa&&pa.lista)||[],c=(pa&&pa.confirmaciones)||[];
+ const CN={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'},ES={enviado:'✔ enviada',pendiente:'⏳ en cola',error:'✘ falló',cancelado:'— cancelada'};
+ const fh=o=>E(o.dia.slice(8,10)+'/'+o.dia.slice(5,7))+' '+E(o.hora);
+ let h=l.length?'<div class="box" style="border-color:#1b7a3d"><b>Por agendar (el paciente aceptó la hora)</b><p class="lead" style="margin:2px 0 6px">'+(acc?'Cuando ya la agendó en la plataforma de la clínica, presione el botón: se le confirma al paciente.':'Pendientes de agendar por el asistente.')+'</p>'+l.map(o=>`<div style="margin-top:8px"><b>${E(o.nombre)}</b> · ${fh(o)}<br><small>Se le confirmará por ${CN[o.canal]||E(o.canal)}</small>${acc?`<button data-n="${E(o.nombre)}" data-c="${E(CN[o.canal]||o.canal)}" style="margin:6px 0 0;padding:10px;min-height:44px;font-size:14.5px" onclick="gestion(${o.oferta_id},this)">Cita agendada · avisar al paciente</button>`:''}</div>`).join('')+'</div>':'';
+ if(c.length)h+='<div class="box"><b>Últimas confirmaciones a pacientes</b>'+c.map(x=>`<div class="row"><span>${E(x.nombre)} · ${E(CN[x.canal]||x.canal)}</span><b>${ES[x.estado]||E(x.estado)}</b></div>`).join('')+'</div>';
+ return h}
 async function cargar(d){
  try{const j=await call(d||{tipo:'estado'});
   if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('apin');show();$('#pe').textContent='Clave incorrecta'}else $('#msg').textContent=j.error==='datos'?'Datos no válidos: revisa motivo, fechas y horas.':j.error==='maximo'?'Demasiados registros: quita alguno.':'Bloqueado: espere una hora.';return}
