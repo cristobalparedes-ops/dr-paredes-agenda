@@ -38,7 +38,7 @@ input.err{border-color:var(--bad)}.msg{color:var(--bad);font-size:13.5px;margin-
 .ok h2{font:600 26px var(--serif);color:var(--ac2);margin:0 0 8px}.ok p{color:var(--soft);margin:6px 0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .demo{background:var(--wash);border-left:4px solid var(--ac);padding:8px 12px;border-radius:6px;font-size:13.5px;margin-bottom:14px}
-</style></head><body><div class="wrap">
+.canal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}.canal .tg{margin:0;display:block}.canal .tg span{height:100%;display:flex;align-items:center;justify-content:center}</style></head><body><div class="wrap">
 <div class="brand"><div class="mono" aria-hidden="true">CP</div><div><b>Dr. Cristóbal Paredes Peñafiel</b><span>Odontología · Rehabilitación oral e implantología<br>Clínica Dental El Golf</span></div></div>
 
 <div id="app">
@@ -50,7 +50,13 @@ input.err{border-color:var(--bad)}.msg{color:var(--bad);font-size:13.5px;margin-
 <label for="nombre">Nombre completo</label><input id="nombre" type="text" autocomplete="name" required><div class="msg" id="m_nombre"></div>
 <label for="rut">RUT</label><input id="rut" type="text" inputmode="text" placeholder="12.345.678-5" autocomplete="off" required><div class="msg" id="m_rut"></div>
 <label for="tel">WhatsApp</label><input id="tel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" required><div class="msg" id="m_tel"></div>
-<label for="email">Correo <span class="opt">(opcional)</span></label><input id="email" type="email" autocomplete="email"><div class="msg" id="m_email"></div>
+<label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="nombre@correo.cl" required><div class="msg" id="m_email"></div>
+</fieldset>
+
+<fieldset><legend>Confirmación de su hora</legend>
+<p class="hint" style="margin:0 0 8px">¿Por dónde quiere que le confirmemos su hora cuando esté agendada?</p>
+<div class="canal"><label class="tg"><input type="radio" name="canal" value="whatsapp" aria-label="Solo WhatsApp"><span>WhatsApp</span></label><label class="tg"><input type="radio" name="canal" value="correo" aria-label="Solo correo"><span>Correo</span></label><label class="tg"><input type="radio" name="canal" value="ambos" checked aria-label="WhatsApp y correo"><span>Ambos</span></label></div>
+<p class="hint" style="margin:8px 0 0">Las horas que se liberan se ofrecen siempre por WhatsApp, porque hay solo 1 hora para responder.</p>
 </fieldset>
 
 <fieldset><legend>Su tratamiento</legend>
@@ -68,7 +74,7 @@ input.err{border-color:var(--bad)}.msg{color:var(--bad);font-size:13.5px;margin-
 </fieldset>
 
 <fieldset><legend>Autorización</legend>
-<label class="cons"><input id="cons" type="checkbox"><span>Autorizo que el equipo del Dr. Paredes me contacte por WhatsApp para ofrecerme horas. Usarán mis datos solo para esto y puedo pedir que los eliminen cuando quiera.</span></label><div class="msg" id="m_cons"></div>
+<label class="cons"><input id="cons" type="checkbox"><span>Autorizo que el equipo del Dr. Paredes me contacte por WhatsApp y por correo electrónico para ofrecerme horas y confirmarme mi atención. Usarán mis datos solo para esto y puedo pedir que los eliminen cuando quiera.</span></label><div class="msg" id="m_cons"></div>
 </fieldset>
 
 <div class="hp" aria-hidden="true"><label>No completar<input id="web" type="text" tabindex="-1" autocomplete="off"></label></div>
@@ -76,7 +82,7 @@ input.err{border-color:var(--bad)}.msg{color:var(--bad);font-size:13.5px;margin-
 <p class="fine">No pedimos información clínica. Responsable de los datos: Dr. Cristóbal Paredes Peñafiel.</p>
 </form></div>
 
-<div id="done" class="ok" hidden><div class="tick">✓</div><h2>Gracias, <span id="dn"></span></h2><p>Recibimos sus datos. Si se libera una hora que le acomode, le escribiremos por WhatsApp.</p><p class="hint">Responda <b>SÍ</b> al mensaje para reservarla.</p></div>
+<div id="done" class="ok" hidden><div class="tick">✓</div><h2>Gracias, <span id="dn"></span></h2><p>Recibimos sus datos. Si se libera una hora que le acomode, le escribiremos por WhatsApp. Cuando su hora esté agendada, se la confirmaremos por el medio que eligió.</p><p class="hint">Responda <b>SÍ</b> al mensaje para reservarla.</p></div>
 </div>
 <script src="config.js"></script>
 <script>
@@ -97,12 +103,13 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();clear();let ok=
  if(nombre.length<5||!nombre.includes(' '))fail('nombre','Escriba su nombre y apellido.');
  if(!rut)fail('rut','Revise su RUT: no coincide el dígito verificador.');
  if(!tel)fail('tel','Escriba un celular chileno, por ejemplo +56 9 1234 5678.');
- if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))fail('email','Revise el correo.');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email))fail('email','Escriba un correo válido, por ejemplo nombre@correo.cl.');
  const disp=boxes().filter(c=>c.checked).map(c=>[+c.dataset.d,c.dataset.f]);
  if(!disp.length){ok=false;$('#m_days').textContent='Marque al menos un día y horario.';first=first||'days'}
  if(!$('#cons').checked)fail('cons','Necesitamos su autorización para escribirle.');
  if(!ok){const e=document.getElementById(first);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'center'});return}
- const payload={nombre,rut,telefono:tel,email,tratamiento:$('#trat').value,cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true,hp:$('#web').value,origen:'qr'};
+ const canal=(document.querySelector('input[name=canal]:checked')||{}).value||'ambos';
+ const payload={nombre,rut,telefono:tel,email,canal_notif:canal,tratamiento:$('#trat').value,cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true,hp:$('#web').value,origen:'qr'};
  const btn=$('#go');btn.disabled=true;btn.textContent='Enviando…';
  try{if(RELAY){await fetch(RELAY,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})}
   $('#dn').textContent=nombre.split(' ')[0];$('#app').hidden=true;$('#done').hidden=false;window.scrollTo(0,0)}
