@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>Acceso asistente · Dr. Paredes</title>
+<title>Gestión de pacientes · Dr. Paredes</title>
 <style>
 :root{--paper:#fbfbf9;--card:#fff;--ink:#17252e;--soft:#3f4d56;--faint:#6b7880;--ac:#1d5466;--ac2:#123c4a;--rule:#dde2e4;--bad:#b3261e;--serif:Georgia,'Newsreader',serif;--sans:system-ui,'Source Sans 3',sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
@@ -17,12 +17,13 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 .msg{margin-top:10px;font-size:14.5px}.bad{color:var(--bad)}.good{color:var(--ac)}
 .days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
 [hidden]{display:none!important}
+.cand{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#e6f4ea;color:#1b7a3d}.cand.n{background:#eef1f2;color:#6b7880;font-weight:600}.fact{background:#f0f8f2;border:1px solid #b9dcc4;border-radius:10px;padding:8px;margin-top:8px}.fact select{min-height:40px;padding:6px;font-size:14px;margin-top:4px}.chip{display:inline-block;margin:3px 4px 0 0;padding:3px 9px;border-radius:99px;font-size:13px;font-weight:600;background:#eef1f2;color:#3f4d56}.chip.g{background:#e6f4ea;color:#1b7a3d}
 .fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.row:first-child{border-top:0}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#b9c3c7}.dot.g{background:#1b7a3d}.dot.y{background:#a05a00}.dot.r{background:#b3261e}.qrov{position:fixed;inset:0;background:#fbfbf9;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}.qrov img{width:min(80vw,62vh);height:auto}.qrov h2{font:600 22px Georgia,serif;color:#123c4a;margin:0 0 10px}.qrov p{color:#6b7880;font-size:14px;margin:8px 0}.qrov button{max-width:320px}
 .ast{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.ast.ok{background:#e6f4ea;color:#1b7a3d}.ast.no{background:#fdecea;color:#b3261e}.ast.pe{background:#fff4e0;color:#a05a00}.ast.ag{background:#eef1f2;color:#3f4d56}
 a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-ui,sans-serif;border-radius:12px;padding:13px;min-height:48px;margin-top:10px;color:#1d5466;border:1.5px solid #1d5466}</style></head><body><div class="wrap">
 <div class="qrov" id="qrov" hidden><h2>Escanee para entrar a la lista de espera</h2><img src="qr.svg" alt="Código QR del formulario"><p>Apunte la cámara del celular al código</p><p>cristobalparedes-ops.github.io/dr-paredes-agenda</p><button id="qrx">Cerrar</button></div>
-<h1>Acceso del asistente</h1>
-<p class="lead">Dr. Cristóbal Paredes · Informe una hora liberada o ingrese un paciente. El agente lo procesa en menos de 5 minutos.</p>
+<h1>Gestión de pacientes</h1>
+<p class="lead">Dr. Cristóbal Paredes · Entra el Dr. con su clave de administrador o el asistente con la suya. Informe una hora liberada, ingrese un paciente u ofrezca una hora. El agente lo procesa en menos de 5 minutos.</p>
 
 <div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="pinok">Entrar</button></div>
 
@@ -52,7 +53,7 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <button id="send2">Ingresar paciente</button>
 </div>
 <div class="box" id="p3" hidden>
-<div id="pag"></div><div id="conf"></div>
+<div id="pag"></div><div id="conf"></div><div id="hl"></div>
 <input id="q" placeholder="Buscar nombre o teléfono" style="margin-bottom:8px">
 <div class="msg" id="lts"></div><div id="lst"></div>
 </div>
@@ -110,7 +111,9 @@ function frescura(e,lat){
  const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
  return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
-let FILAS=[];
+let FILAS=[],HL=[];
+const DN=['dom','lun','mar','mié','jue','vie','sáb'];
+const fd=(d,h)=>{const x=new Date(d+'T12:00:00');return DN[x.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7)+(h?' '+h:'')};
 function pagHtml(pa,acc){const l=(pa&&pa.lista)||[],c=(pa&&pa.confirmaciones)||[];
  const CN={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'},ES={enviado:'✔ enviada',pendiente:'⏳ en cola',error:'✘ falló',cancelado:'— cancelada'};
  const fh=o=>E(o.dia.slice(8,10)+'/'+o.dia.slice(5,7))+' '+E(o.hora);
@@ -138,16 +141,27 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
-  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];FILAS=j.filas.filter(f=>f.id);$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
+function hlHtml(){
+ if(!HL.length)return '<div class="box"><b>Próximas horas libres</b><p class="lead" style="margin:2px 0 0">No hay horas libres publicadas en la agenda ahora.</p></div>';
+ const por={};HL.forEach(h=>{(por[h.dia]=por[h.dia]||[]).push(h)});
+ return '<div class="box"><b>Próximas horas libres de la agenda</b><p class="lead" style="margin:2px 0 6px">Verde = hay pacientes en espera que calzan con esa hora (cuántos).</p>'+Object.keys(por).slice(0,8).map(d=>`<div style="margin-top:6px"><small><b>${fd(d)}</b></small><br>${por[d].map(h=>`<span class="chip ${h.n?'g':''}">${E(h.hora)}${h.n?' · '+h.n:''}</span>`).join('')}</div>`).join('')+'</div>'}
+const CN2={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'};
 function pintar(){
  const q=$('#q').value.toLowerCase();
- $('#lst').innerHTML=FILAS.filter(f=>!q||(f.nombre+f.telefono).toLowerCase().includes(q)).map(f=>`<div class="box" style="padding:12px;margin:8px 0">
- <b>${f.orden?'#'+f.orden+' · ':''}${E(f.nombre)}</b> <small>${E(f.estado)}</small><br>
- <a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a><br>
+ $('#hl').innerHTML=hlHtml();
+ const lista=FILAS.filter(f=>!q||(f.nombre+f.telefono).toLowerCase().includes(q)).sort((a,b)=>((b.calza||[]).length>0)-((a.calza||[]).length>0));
+ $('#lst').innerHTML=lista.map(f=>{const cz=f.calza||[],espera=f.estado==='en_espera';
+ const cand=espera?(cz.length?`<span class="cand">✔ Candidato factible · ${cz.length} hora(s)</span>`:'<span class="cand n">Sin calce con horas libres</span>'):'';
+ const ofr=espera&&cz.length?`<div class="fact"><b style="font-size:14px">Ofrecer una hora (60 min para responder)</b><select id="oh${f.id}">${cz.map(c=>`<option value="${E(c.dia)}|${E(c.hora)}">${fd(c.dia,c.hora)}${c.exp?'':' (sin horario marcado)'}</option>`).join('')}</select><select id="oc${f.id}">${['ambos','whatsapp','correo'].filter(k=>k==='whatsapp'||f.tiene_correo).map(k=>`<option value="${k}" ${k===(f.canal==='correo'&&!f.tiene_correo?'whatsapp':f.canal)?'selected':''}>Enviar por ${CN2[k]}</option>`).join('')}</select><button style="margin-top:8px;min-height:44px;padding:9px;font-size:15px" onclick="ofrecer(${f.id},this)" data-n="${E(f.nombre)}">Enviar oferta al paciente</button></div>`:'';
+ return `<div class="box" style="padding:12px;margin:8px 0;${cz.length&&espera?'border-color:#1b7a3d;border-width:2px':''}">
+ <b>${f.orden?'#'+f.orden+' · ':''}${E(f.nombre)}</b> <small>${E(f.estado)}</small> ${cand}<br>
+ <a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a> <small>· avisar por ${E(CN2[f.canal]||f.canal)}</small><br>
  <small>${E(f.tratamiento)}${f.cita_actual?' · cita '+E(f.cita_actual):''}<br>Puede: ${E(f.horarios||'sin horarios')} · ofertas ${f.ofertas}${f.intentos?' · '+f.intentos+' sin agendar':''}${f.control?' · control '+E(f.control):''}</small>
- <div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'no_responde')">No responde</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'agendo')">Agendó</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'nota')">Nota</button></div></div>`).join('')||'<div class="msg">Sin resultados.</div>'}
+ ${ofr}
+<div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'no_responde')">No responde</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'agendo')">Agendó</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'nota')">Nota</button></div></div>`}).join('')||'<div class="msg">Sin resultados.</div>'}
 $('#q').oninput=pintar;
 async function acc(id,a){
  const p={tipo:'accion',id,accion:a};
@@ -155,5 +169,6 @@ async function acc(id,a){
  if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
  await enviar(p)}
 $('#qrb').onclick=()=>{$('#qrov').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}};$('#qrx').onclick=()=>{$('#qrov').hidden=true};
+async function ofrecer(id,b){const [dia,hora]=$('#oh'+id).value.split('|'),canal=$('#oc'+id).value;if(!confirm('¿Ofrecer '+fd(dia,hora)+' a '+b.dataset.n+' por '+CN2[canal]+'? El paciente tendrá 60 minutos para responder SÍ.'))return;if(await enviar({tipo:'accion',id,accion:'ofrecer',dia,hora,canal}))setTimeout(cargar,20000)}
 show();if(PIN)cargar();setInterval(()=>PIN&&cargar(),60000);
 </script></body></html>
