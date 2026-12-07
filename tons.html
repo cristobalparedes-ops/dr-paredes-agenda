@@ -42,6 +42,8 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <label for="nombre">Nombre completo</label><input id="nombre">
 <label for="rut">RUT <small>(opcional)</small></label><input id="rut" placeholder="12.345.678-5">
 <label for="tel">WhatsApp</label><input id="tel" type="tel" placeholder="+56 9 1234 5678">
+<label for="mail">Correo electrónico</label><input id="mail" type="email" placeholder="nombre@correo.cl">
+<label for="canal">Confirmar su hora por</label><select id="canal"><option value="ambos">WhatsApp y correo</option><option value="whatsapp">Solo WhatsApp</option><option value="correo">Solo correo</option></select>
 <label for="trat">Tratamiento <small>(opcional)</small></label><input id="trat">
 <label for="cita">Cita actual (para adelantar) <small>(opcional)</small></label><input id="cita" type="date">
 <label>Días que le acomodan</label>
@@ -50,7 +52,7 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <button id="send2">Ingresar paciente</button>
 </div>
 <div class="box" id="p3" hidden>
-<div id="conf"></div>
+<div id="pag"></div><div id="conf"></div>
 <input id="q" placeholder="Buscar nombre o teléfono" style="margin-bottom:8px">
 <div class="msg" id="lts"></div><div id="lst"></div>
 </div>
@@ -88,10 +90,13 @@ $('#send1').onclick=()=>{
  enviar({tipo:'hora',dia,horas})};
 $('#send2').onclick=async()=>{
  const nombre=$('#nombre').value.trim(),tel=$('#tel').value.replace(/\D/g,'');
+ const mail=$('#mail').value.trim(),canal=$('#canal').value;
  if(nombre.length<5||tel.length<9){msg('Nombre completo y WhatsApp son obligatorios.','bad');return}
+ if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)){msg('Revise el correo.','bad');return}
+ if(!mail&&canal!=='whatsapp'){msg('Ingrese el correo o elija «Solo WhatsApp».','bad');return}
  const fr=$('#franja').value,disp=[];[...document.querySelectorAll('#dias input:checked')].forEach(c=>{for(const f of fr)disp.push([+c.value,f])});
- const ok=await enviar({tipo:'paciente',nombre,rut:$('#rut').value.trim(),telefono:tel,tratamiento:$('#trat').value.trim(),cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true});
- if(ok)['nombre','rut','tel','trat','cita'].forEach(i=>$('#'+i).value='')};
+ const ok=await enviar({tipo:'paciente',nombre,rut:$('#rut').value.trim(),telefono:tel,email:mail,canal_notif:canal,tratamiento:$('#trat').value.trim(),cita_actual:$('#cita').value,disponibilidad:disp,consentimiento:true});
+ if(ok)['nombre','rut','tel','mail','trat','cita'].forEach(i=>$('#'+i).value='')};
 
 function ago(s){if(s==null||isNaN(s))return 'sin datos';const m=Math.floor(s/60);return m<1?'ahora':m<120?'hace '+m+' min':m<2880?'hace '+Math.floor(m/60)+' h':'hace '+Math.floor(m/1440)+' días'}
 function col(s,v,a){return s==null?'r':s<=v*60?'g':s<=a*60?'y':'r'}
@@ -106,6 +111,14 @@ function frescura(e,lat){
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
  return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
 let FILAS=[];
+function pagHtml(pa,acc){const l=(pa&&pa.lista)||[],c=(pa&&pa.confirmaciones)||[];
+ const CN={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'},ES={enviado:'✔ enviada',pendiente:'⏳ en cola',error:'✘ falló',cancelado:'— cancelada'};
+ const fh=o=>E(o.dia.slice(8,10)+'/'+o.dia.slice(5,7))+' '+E(o.hora);
+ let h=l.length?'<div class="box" style="border-color:#1b7a3d"><b>Por agendar (el paciente aceptó la hora)</b><p class="lead" style="margin:2px 0 6px">'+(acc?'Cuando ya la agendó en la plataforma de la clínica, presione el botón: se le confirma al paciente.':'Pendientes de agendar por el asistente.')+'</p>'+l.map(o=>`<div style="margin-top:8px"><b>${E(o.nombre)}</b> · ${fh(o)}<br><small>Se le confirmará por ${CN[o.canal]||E(o.canal)}</small>${acc?`<button data-n="${E(o.nombre)}" data-c="${E(CN[o.canal]||o.canal)}" style="margin:6px 0 0;padding:10px;min-height:44px;font-size:14.5px" onclick="gestion(${o.oferta_id},this)">Cita agendada · avisar al paciente</button>`:''}</div>`).join('')+'</div>':'';
+ if(c.length)h+='<div class="box"><b>Últimas confirmaciones a pacientes</b>'+c.map(x=>`<div class="row"><span>${E(x.nombre)} · ${E(CN[x.canal]||x.canal)}</span><b>${ES[x.estado]||E(x.estado)}</b></div>`).join('')+'</div>';
+ return h}
+async function gestion(id,b){if(!confirm('¿Ya agendó la hora de '+b.dataset.n+' en la plataforma de la clínica? Se le enviará la confirmación por '+b.dataset.c+'.'))return;if(await enviar({tipo:'accion',oferta_id:id,accion:'gestion_terminada'}))setTimeout(cargar,1500)}
+
 
 function asHtml(a,acc){if(!a||!a.recientes)return '<small>Sin datos todavía.</small>';
  const cl={'llegó':'ok','no llegó':'no','por confirmar':'pe','agendada':'ag'};
@@ -124,7 +137,7 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
-  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
 function pintar(){
@@ -137,7 +150,7 @@ function pintar(){
 $('#q').oninput=pintar;
 async function acc(id,a){
  const p={tipo:'accion',id,accion:a};
- if(a==='agendo'){const c=prompt('Fecha y hora de la cita (AAAA-MM-DD HH:MM). Si no sabe la hora, solo la fecha. Opcional');if(c===null)return;if(c)p.cita=c}
+ if(a==='agendo'){const c=prompt('Fecha y hora de la cita (AAAA-MM-DD HH:MM). Si no sabe la hora, solo la fecha. Si indica fecha, se le enviará la confirmación al paciente. Opcional');if(c===null)return;if(c)p.cita=c}
  if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
  await enviar(p)}
 $('#qrb').onclick=()=>{$('#qrov').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}};$('#qrx').onclick=()=>{$('#qrov').hidden=true};
