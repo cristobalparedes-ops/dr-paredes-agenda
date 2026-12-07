@@ -25,10 +25,10 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <h1>Gestión de pacientes</h1>
 <p class="lead">Dr. Cristóbal Paredes · Entra el Dr. con su clave de administrador o el asistente con la suya. Informe una hora liberada, ingrese un paciente u ofrezca una hora. El agente lo procesa en menos de 5 minutos.</p>
 
-<div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="pinok">Entrar</button></div>
+<div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Letras y/o números"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px"><input id="rec" type="checkbox" checked style="width:auto;min-height:0"> Recordar en este dispositivo</label><button id="pinok">Entrar</button></div>
 
 <div id="main" hidden>
-<div id="fresh"></div>
+<div id="fresh"></div><div style="text-align:right;margin:-4px 0 6px"><a href="#" id="salir" style="font-size:13.5px;color:#6b7880">Salir y olvidar la clave en este dispositivo</a></div>
 <div class="tabs"><button class="s" id="t1">Hora liberada</button><button class="s" id="t2">Paciente nuevo</button><button class="s" id="t3">Lista</button><button class="s" id="t4">Asistencia</button></div>
 <button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
 
@@ -55,7 +55,7 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <div class="box" id="p3" hidden>
 <div id="pag"></div><div id="conf"></div><div id="hl"></div>
 <input id="q" placeholder="Buscar nombre o teléfono" style="margin-bottom:8px">
-<div class="msg" id="lts"></div><div id="lst"></div>
+<div class="msg" id="lts"></div><div id="lst"></div><div id="act"></div>
 </div>
 <div class="box" id="p4" hidden><b>Asistencia a citas</b><p class="lead" style="margin:2px 0 6px">Si no alcanza a responder el WhatsApp, márquelo aquí.</p><div id="asl"></div></div>
 <div class="msg" id="msg"></div>
@@ -64,11 +64,12 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s),RELAY=(window.LP_CONFIG&&window.LP_CONFIG.relay)||'';
-let PIN=sessionStorage.getItem('pin')||'';
+const ST={get:k=>localStorage.getItem(k)||sessionStorage.getItem(k)||'',set:(k,v)=>{const r=$('#rec');(r&&!r.checked?sessionStorage:localStorage).setItem(k,v)},del:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
+let PIN=ST.get('pin');
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 $('#dias').innerHTML=DIAS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${[0,2,3,4].includes(i)?'checked':''}>${d}</label>`).join('');
 function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
-$('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)sessionStorage.setItem('pin',PIN);show()};
+$('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)ST.set('pin',PIN);show();if(PIN)cargar()};
 function tab(n){if(n!==2)cargar();['p1','p2','p3','p4'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
 $('#t1').onclick=()=>tab(0);$('#t2').onclick=()=>tab(1);$('#t3').onclick=()=>tab(2);$('#t4').onclick=()=>tab(3);
 function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+c}
@@ -77,8 +78,8 @@ async function enviar(payload){
  payload.pin=PIN;
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
   const j=await r.json();
-  if(j.ok){msg('Enviado. El agente lo procesa en menos de 5 minutos.','good');return true}
-  if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}
+  if(j.ok){msg('✔ Enviado al servidor. En menos de 5 minutos verás el cambio en esta página (secciones Agendados y Actividad reciente).','good');return true}
+  if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}
   else if(j.error==='bloqueado')msg('Demasiados intentos. Espere una hora.','bad');
   else msg('No se pudo enviar. Revise los datos.','bad');
  }catch(e){
@@ -111,7 +112,7 @@ function frescura(e,lat){
  const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
  return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
-let FILAS=[],HL=[];
+let FILAS=[],HL=[],ACT=[];
 const DN=['dom','lun','mar','mié','jue','vie','sáb'];
 const fd=(d,h)=>{const x=new Date(d+'T12:00:00');return DN[x.getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7)+(h?' '+h:'')};
 function pagHtml(pa,acc){const l=(pa&&pa.lista)||[],c=(pa&&pa.confirmaciones)||[];
@@ -140,8 +141,8 @@ async function cargar(){
  $('#lts').textContent='Cargando…';
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
-  if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
-  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];FILAS=j.filas.filter(f=>f.id);$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  if(!j.ok){if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
+  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];ACT=(j.estado||{}).actividad||[];FILAS=j.filas.filter(f=>f.id);$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
 function hlHtml(){
@@ -149,19 +150,38 @@ function hlHtml(){
  const por={};HL.forEach(h=>{(por[h.dia]=por[h.dia]||[]).push(h)});
  return '<div class="box"><b>Próximas horas libres de la agenda</b><p class="lead" style="margin:2px 0 6px">Verde = hay pacientes en espera que calzan con esa hora (cuántos).</p>'+Object.keys(por).slice(0,8).map(d=>`<div style="margin-top:6px"><small><b>${fd(d)}</b></small><br>${por[d].map(h=>`<span class="chip ${h.n?'g':''}">${E(h.hora)}${h.n?' · '+h.n:''}</span>`).join('')}</div>`).join('')+'</div>'}
 const CN2={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'};
-function pintar(){
- const q=$('#q').value.toLowerCase();
- $('#hl').innerHTML=hlHtml();
- const lista=FILAS.filter(f=>!q||(f.nombre+f.telefono).toLowerCase().includes(q)).sort((a,b)=>((b.calza||[]).length>0)-((a.calza||[]).length>0));
- $('#lst').innerHTML=lista.map(f=>{const cz=f.calza||[],espera=f.estado==='en_espera';
- const cand=espera?(cz.length?`<span class="cand">✔ Candidato factible · ${cz.length} hora(s)</span>`:'<span class="cand n">Sin calce con horas libres</span>'):'';
- const ofr=espera&&cz.length?`<div class="fact"><b style="font-size:14px">Ofrecer una hora (60 min para responder)</b><select id="oh${f.id}">${cz.map(c=>`<option value="${E(c.dia)}|${E(c.hora)}">${fd(c.dia,c.hora)}${c.exp?'':' (sin horario marcado)'}</option>`).join('')}</select><select id="oc${f.id}">${['ambos','whatsapp','correo'].filter(k=>k==='whatsapp'||f.tiene_correo).map(k=>`<option value="${k}" ${k===(f.canal==='correo'&&!f.tiene_correo?'whatsapp':f.canal)?'selected':''}>Enviar por ${CN2[k]}</option>`).join('')}</select><button style="margin-top:8px;min-height:44px;padding:9px;font-size:15px" onclick="ofrecer(${f.id},this)" data-n="${E(f.nombre)}">Enviar oferta al paciente</button></div>`:'';
- return `<div class="box" style="padding:12px;margin:8px 0;${cz.length&&espera?'border-color:#1b7a3d;border-width:2px':''}">
- <b>${f.orden?'#'+f.orden+' · ':''}${E(f.nombre)}</b> <small>${E(f.estado)}</small> ${cand}<br>
+const AV={enviado:'✔ enviado',pendiente:'⏳ en cola',error:'✘ falló',cancelado:'— cancelado'};
+function avHtml(f){const a=f.avisos||[];
+ if(!a.length)return '<div class="fb y" style="margin:8px 0 0;font-size:13.5px">⚠ Todavía no hay aviso de confirmación registrado para este paciente.</div>';
+ const bad=a.some(x=>x.estado!=='enviado');
+ return '<div class="fb '+(bad?'y':'g')+'" style="margin:8px 0 0;font-size:13.5px">Aviso al paciente: '+a.map(x=>E(CN2[x.canal]||x.canal)+' '+(AV[x.estado]||E(x.estado))+(x.ts?' ('+E(x.ts.slice(11,16))+')':'')).join(' · ')+'</div>'}
+function sec(t,n,c){return `<div style="margin:16px 0 4px;font-weight:700;color:${c||'#123c4a'}">${t} <span class="chip">${n}</span></div>`}
+function cardEspera(f){const cz=f.calza||[];
+ const cand=cz.length?`<span class="cand">✔ Candidato factible · ${cz.length} hora(s)</span>`:'<span class="cand n">Sin calce con horas libres</span>';
+ const ofr=cz.length?`<div class="fact"><b style="font-size:14px">Ofrecer una hora (60 min para responder)</b><select id="oh${f.id}">${cz.map(c=>`<option value="${E(c.dia)}|${E(c.hora)}">${fd(c.dia,c.hora)}${c.exp?'':' (sin horario marcado)'}</option>`).join('')}</select><select id="oc${f.id}">${['ambos','whatsapp','correo'].filter(k=>k==='whatsapp'||f.tiene_correo).map(k=>`<option value="${k}" ${k===(f.canal==='correo'&&!f.tiene_correo?'whatsapp':f.canal)?'selected':''}>Enviar por ${CN2[k]}</option>`).join('')}</select><button style="margin-top:8px;min-height:44px;padding:9px;font-size:15px" onclick="ofrecer(${f.id},this)" data-n="${E(f.nombre)}">Enviar oferta al paciente</button></div>`:'';
+ return `<div class="box" style="padding:12px;margin:8px 0;${cz.length?'border-color:#1b7a3d;border-width:2px':''}">
+ <b>${f.orden?'#'+f.orden+' · ':''}${E(f.nombre)}</b> ${cand}<br>
  <a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a> <small>· avisar por ${E(CN2[f.canal]||f.canal)}</small><br>
  <small>${E(f.tratamiento)}${f.cita_actual?' · cita '+E(f.cita_actual):''}<br>Puede: ${E(f.horarios||'sin horarios')} · ofertas ${f.ofertas}${f.intentos?' · '+f.intentos+' sin agendar':''}${f.control?' · control '+E(f.control):''}</small>
  ${ofr}
-<div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'no_responde')">No responde</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'agendo')">Agendó</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'nota')">Nota</button></div></div>`}).join('')||'<div class="msg">Sin resultados.</div>'}
+ <div style="display:flex;gap:6px;margin-top:6px"><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'no_responde')">No responde</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'agendo')">Agendó</button><button class="s" style="margin:0;padding:8px;min-height:40px;font-size:14px" onclick="acc(${f.id},'nota')">Nota</button></div></div>`}
+function cardAgendado(f){const c=f.cita_actual||'';
+ return `<div class="box" style="padding:12px;margin:8px 0;border-color:#1b7a3d"><b>${E(f.nombre)}</b> <span class="ast ok">agendado</span><br>
+ <a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a> · <b>${c.length>=10?fd(c.slice(0,10),c.slice(11,16)):'sin fecha'}</b>${avHtml(f)}
+ <button class="s" style="margin:8px 0 0;padding:8px;min-height:40px;font-size:14px" onclick="reenviar(${f.id},this)" data-n="${E(f.nombre)}">Reenviar confirmación al paciente</button></div>`}
+function cardOtro(f){return `<div class="box" style="padding:12px;margin:8px 0"><b>${E(f.nombre)}</b> <small>${E(f.estado)}${f.control?' · control '+E(f.control):''}</small><br><a href="https://wa.me/${E(f.telefono)}" target="_blank" rel="noopener">${E(f.telefono)}</a></div>`}
+function pintar(){
+ const q=$('#q').value.toLowerCase();
+ $('#hl').innerHTML=hlHtml();
+ const L=FILAS.filter(f=>!q||(f.nombre+f.telefono).toLowerCase().includes(q));
+ const esp=L.filter(f=>f.estado==='en_espera'),cand=esp.filter(f=>(f.calza||[]).length),sin=esp.filter(f=>!(f.calza||[]).length),ag=L.filter(f=>f.estado==='agendado'),ot=L.filter(f=>!['en_espera','agendado'].includes(f.estado));
+ $('#lst').innerHTML=(cand.length?sec('Candidatos factibles ahora',cand.length,'#1b7a3d')+cand.map(cardEspera).join(''):'')
+  +(sin.length?sec('En espera (sin calce todavía)',sin.length)+sin.map(cardEspera).join(''):'')
+  +(ag.length?sec('Agendados',ag.length,'#1b7a3d')+ag.map(cardAgendado).join(''):'')
+  +(ot.length?sec('Otros (recontacto)',ot.length)+ot.map(cardOtro).join(''):'')
+  ||'<div class="msg">Sin resultados.</div>';
+ $('#act').innerHTML='<div class="box"><b>Actividad reciente del sistema</b>'+(ACT.length?ACT.map(a=>`<div class="row" style="align-items:flex-start"><span><small>${E(a.ts)}</small> ${E(a.txt)}</span></div>`).join(''):'<p class="lead" style="margin:4px 0 0">Sin actividad registrada todavía.</p>')+'</div>'}
+async function reenviar(id,b){if(!confirm('¿Reenviar la confirmación de la hora a '+b.dataset.n+' por el canal que eligió?'))return;if(await enviar({tipo:'accion',id,accion:'reenviar_confirmacion'}))setTimeout(cargar,20000)}
 $('#q').oninput=pintar;
 async function acc(id,a){
  const p={tipo:'accion',id,accion:a};
@@ -170,5 +190,6 @@ async function acc(id,a){
  await enviar(p)}
 $('#qrb').onclick=()=>{$('#qrov').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}};$('#qrx').onclick=()=>{$('#qrov').hidden=true};
 async function ofrecer(id,b){const [dia,hora]=$('#oh'+id).value.split('|'),canal=$('#oc'+id).value;if(!confirm('¿Ofrecer '+fd(dia,hora)+' a '+b.dataset.n+' por '+CN2[canal]+'? El paciente tendrá 60 minutos para responder SÍ.'))return;if(await enviar({tipo:'accion',id,accion:'ofrecer',dia,hora,canal}))setTimeout(cargar,20000)}
+$('#salir').onclick=e=>{e.preventDefault();PIN='';ST.del('pin');location.reload()};
 show();if(PIN)cargar();setInterval(()=>PIN&&cargar(),60000);
 </script></body></html>
