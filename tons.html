@@ -131,7 +131,7 @@ let PAN=0,CONFN=0;
 function resumen(){
  const esp=FILAS.filter(f=>f.estado==='en_espera'),cand=esp.filter(f=>(f.calza||[]).length).length,ag=FILAS.filter(f=>f.estado==='agendado').length;
  const c=(n,t,g,hot)=>`<button class="cardn ${hot&&n?'hot':''}" data-go="${g}"><b>${n}</b><span>${t}</span></button>`;
- $('#resumen').innerHTML='<div class="grid">'+c(PAN,'Por agendar','agendar',1)+c(CONFN,'Horas por confirmar','horas',1)+c(cand,'Candidatos factibles ahora','pacientes',1)+c(esp.length,'En espera','pacientes')+c(HL.length,'Horas libres en agenda','horas')+c(ag,'Agendados','pacientes')+'</div>';
+ $('#resumen').innerHTML='<div class="grid">'+c(PAN,'Por agendar','agendar',1)+c(CONFN,'Horas por confirmar','horas',1)+c(cand,'Candidatos factibles ahora','pacientes',1)+c(esp.length,'En espera','pacientes')+c(HL.length,HL.length?'Horas libres · próxima '+fd(HL[0].dia,HL[0].hora):'Horas libres en agenda','horas')+c(ag,'Agendados','pacientes')+'</div>';
  [['agendar',PAN],['horas',CONFN]].forEach(([k,n])=>{const b=$('#b-'+k);b.textContent=n;b.hidden=!n})}
 
 const DN=['dom','lun','mar','mié','jue','vie','sáb'];
@@ -163,13 +163,17 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}else{PIN='';ST.del('pin');show();alert('Clave bloqueada por demasiados intentos fallidos. Espere una hora e intente de nuevo.')};return}
-  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];ACT=(j.estado||{}).actividad||[];FILAS=j.filas.filter(f=>f.id);PAN=(((j.estado||{}).por_agendar||{}).lista||[]).length;CONFN=(j.confirmar||[]).length;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];ACT=(j.estado||{}).actividad||[];FILAS=j.filas.filter(f=>f.id);EST=j.estado||{};PAN=(((j.estado||{}).por_agendar||{}).lista||[]).length;CONFN=(j.confirmar||[]).length;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
+let EST={};
 function hlHtml(){
- if(!HL.length)return '<div class="box"><b>Próximas horas libres</b><p class="lead" style="margin:2px 0 0">No hay horas libres publicadas en la agenda ahora.</p></div>';
+ const ep=EST.scraper_epoch,now=Date.now()/1000;
+ const cuando=ep?new Date(ep*1000).toLocaleString('es-CL',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ('+ago(now-ep)+')':'sin datos';
+ const cab=`<div class="box" style="border-color:#1d5466"><b>Agenda de la clínica</b><div class="row"><span>Última actualización</span><b>${E(cuando)}</b></div>`+(HL.length?`<div class="row"><span>Horas libres (según tu horario y sin bloqueos)</span><b>${HL.length}</b></div><div class="row"><span>Próxima hora libre</span><b>${fd(HL[0].dia,HL[0].hora)}</b></div>`:'<p class="lead" style="margin:6px 0 0">No hay horas libres publicadas en tu horario de atención.</p>')+'</div>';
+ if(!HL.length)return cab;
  const por={};HL.forEach(h=>{(por[h.dia]=por[h.dia]||[]).push(h)});
- return '<div class="box"><b>Próximas horas libres de la agenda</b><p class="lead" style="margin:2px 0 6px">Verde = hay pacientes en espera que calzan con esa hora (cuántos).</p>'+Object.keys(por).slice(0,8).map(d=>`<div style="margin-top:6px"><small><b>${fd(d)}</b></small><br>${por[d].map(h=>`<span class="chip ${h.n?'g':''}">${E(h.hora)}${h.n?' · '+h.n:''}</span>`).join('')}</div>`).join('')+'</div>'}
+ return cab+'<div class="box"><b>Horas disponibles</b><p class="lead" style="margin:2px 0 6px">Verde = hay pacientes en espera que calzan con esa hora (cuántos).</p>'+Object.keys(por).map(d=>`<div style="margin-top:8px"><small><b>${fd(d)}</b></small><br>${por[d].map(h=>`<span class="chip ${h.n?'g':''}">${E(h.hora)}${h.n?' · '+h.n:''}</span>`).join('')}</div>`).join('')+'</div>'}
 const CN2={whatsapp:'WhatsApp',correo:'correo',ambos:'WhatsApp y correo'};
 const AV={enviado:'✔ enviado',pendiente:'⏳ en cola',error:'✘ falló',cancelado:'— cancelado'};
 function avHtml(f){const a=f.avisos||[];
