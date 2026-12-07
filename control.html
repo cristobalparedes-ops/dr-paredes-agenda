@@ -20,26 +20,38 @@ button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;borde
 .alert{border-left:4px solid var(--bad);background:#fdecea;padding:10px 12px;border-radius:8px;margin-bottom:12px}
 .alert.w{border-color:var(--warn);background:#fff4e0}
 .msg{font-size:14px;margin-top:8px}.bad{color:var(--bad)}
+
+h2{font:600 20px Georgia,serif;color:#123c4a;margin:4px 0 10px}h3{font:700 14px system-ui,sans-serif;color:#3f4d56;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
+.nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:#fbfbf9;padding:10px 16px;margin:0 -16px 10px;z-index:5;border-bottom:1px solid #dde2e4;-webkit-overflow-scrolling:touch}
+.nav button,.nav .navl{flex:none;width:auto;min-height:40px;padding:8px 14px;margin:0;font:600 14.5px system-ui,sans-serif;background:none;color:#1d5466;border:1.5px solid #1d5466;border-radius:99px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}.nav button.on{background:#123c4a;color:#fff;border-color:#123c4a}.nav .navl{background:#123c4a;color:#fff;border-color:#123c4a}
 [hidden]{display:none!important}
 .fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.dot.y{background:#a05a00}.qrov{position:fixed;inset:0;background:#fbfbf9;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}.qrov img{width:min(80vw,62vh);height:auto}.qrov h2{font:600 22px Georgia,serif;color:#123c4a;margin:0 0 10px}.qrov p{color:#6b7880;font-size:14px;margin:8px 0}.qrov button{max-width:320px}
 .ast{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.ast.ok{background:#e6f4ea;color:#1b7a3d}.ast.no{background:#fdecea;color:#b3261e}.ast.pe{background:#fff4e0;color:#a05a00}.ast.ag{background:#eef1f2;color:#3f4d56}
 a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-ui,sans-serif;border-radius:12px;padding:13px;min-height:48px;margin-top:10px;color:#1d5466;border:1.5px solid #1d5466}</style></head><body><div class="wrap">
 <div class="qrov" id="qrov" hidden><h2>Escanee para entrar a la lista de espera</h2><img src="qr.svg" alt="Código QR del formulario"><p>Apunte la cámara del celular al código</p><p>cristobalparedes-ops.github.io/dr-paredes-agenda</p><button id="qrx">Cerrar</button></div>
 <h1>Panel de control</h1>
-<p class="lead">Funciona aunque tu Mac esté apagado. Una pausa se aplica en menos de 5 minutos cuando el Mac vuelve a estar encendido.</p>
+<p class="lead">Funciona aunque tu Mac esté apagado: el sistema corre en un servidor en la nube. Una pausa se aplica en menos de 5 minutos.</p>
 
 <div class="box" id="pinbox"><label for="pin">Clave del Dr.</label><input id="pin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px"><input id="ver" type="checkbox" style="width:auto;min-height:0"> Mostrar clave</label><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:6px"><input id="rec" type="checkbox" checked style="width:auto;min-height:0"> Recordar en este dispositivo</label><button id="ok">Entrar</button><div class="msg bad" id="pe"></div></div>
 
 <div id="main" hidden>
-<a class="btn" href="tons.html" onclick="SAVE('pin',PIN)" style="display:block;text-align:center;text-decoration:none;font:600 17px system-ui,sans-serif;background:#123c4a;color:#fff;border-radius:12px;padding:15px;margin:0 0 14px">Lista de pacientes y gestión (ofrecer horas, confirmar) →</a>
+<nav class="nav" id="nav">
+<button data-t="resumen">Resumen</button><button data-t="seguimiento">Seguimiento</button><button data-t="bloqueos">Bloqueos de agenda</button><button data-t="pausas">Pausas</button><button data-t="avisos">Avisos</button><a class="navl" href="tons.html" onclick="SAVE('pin',PIN)">Gestión de pacientes ›</a>
+</nav>
+<div class="msg" id="msg"></div>
+<section class="tp" id="tp-resumen"><h2>Resumen</h2><a class="btn" href="tons.html" onclick="SAVE('pin',PIN)" style="display:block;text-align:center;text-decoration:none;font:600 17px system-ui,sans-serif;background:#123c4a;color:#fff;border-radius:12px;padding:15px;margin:0 0 14px">Lista de pacientes y gestión (ofrecer horas, confirmar) →</a>
 <div id="alerts"></div>
 <div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
-<div class="box"><b>Actividad reciente del sistema</b><div id="actv"></div></div>
+<div class="box" id="rbox" hidden><b>Auto-pausa del agente</b><div id="rmot" class="msg"></div><button id="rean">Ya lo corregí: reanudar</button></div>
+<h3>Accesos rápidos</h3><button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
+<button id="rf" style="background:none;color:var(--ac);border:1.5px solid var(--ac)">Actualizar</button>
+</section>
+<section class="tp" id="tp-seguimiento" hidden><h2>Seguimiento de pacientes</h2><div id="pg"></div>
 <div class="box"><b>Asistencia a citas</b><p class="lead" style="margin:2px 0 6px">El asistente confirma por WhatsApp si cada paciente llegó. Se actualiza solo.</p><div id="as"></div></div>
-<div id="pg"></div>
-<div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
-<div class="box"><b>Bloqueos de agenda</b><p class="lead" style="margin:2px 0 6px">Fechas u horas en que NO se ofrecen horas a pacientes: vacaciones, congresos, almuerzo, reuniones. Se aplica en menos de 5 minutos.</p><div id="bl"></div>
+<div class="box"><b>Actividad reciente del sistema</b><div id="actv"></div></div>
+</section>
+<section class="tp" id="tp-bloqueos" hidden><h2>Bloqueos de agenda</h2><div class="box"><b>Bloqueos de agenda</b><p class="lead" style="margin:2px 0 6px">Fechas u horas en que NO se ofrecen horas a pacientes: vacaciones, congresos, almuerzo, reuniones. Se aplica en menos de 5 minutos.</p><div id="bl"></div>
 <div style="margin-top:10px"><input id="bm" placeholder="Motivo (ej: Vacaciones, Congreso SORCH)" style="margin-bottom:6px">
 <div style="display:flex;gap:8px;margin-bottom:6px"><div style="flex:1"><small>Desde (fecha)</small><input id="bd" type="date"></div><div style="flex:1"><small>Hasta (fecha)</small><input id="bh" type="date"></div></div>
 <div style="display:flex;gap:8px;margin-bottom:6px"><div style="flex:1"><small>Hora desde</small><input id="bhi" type="time"></div><div style="flex:1"><small>Hora hasta</small><input id="bhf" type="time"></div></div>
@@ -47,16 +59,17 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 6px;font-size:14px"><label><input type="checkbox" class="bdw" value="0" style="width:auto;min-height:0"> Lun</label><label><input type="checkbox" class="bdw" value="1" style="width:auto;min-height:0"> Mar</label><label><input type="checkbox" class="bdw" value="2" style="width:auto;min-height:0"> Mié</label><label><input type="checkbox" class="bdw" value="3" style="width:auto;min-height:0"> Jue</label><label><input type="checkbox" class="bdw" value="4" style="width:auto;min-height:0"> Vie</label></div>
 <p class="lead" style="margin:0">Vacaciones: solo fechas. Un día: solo "desde". Almuerzo diario: solo horas. Bloque semanal: días + horas.</p>
 <button id="ba">Agregar bloqueo</button></div></div>
-<div class="box"><b>Destinatarios de avisos</b><p class="lead" style="margin:2px 0 6px">Personas que reciben avisos por WhatsApp. Tú recibes todo siempre.</p><div id="dl"></div>
+</section>
+<section class="tp" id="tp-pausas" hidden><h2>Pausar funciones</h2><div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
+</section>
+<section class="tp" id="tp-avisos" hidden><h2>Avisos por WhatsApp</h2><div class="box"><b>Destinatarios de avisos</b><p class="lead" style="margin:2px 0 6px">Personas que reciben avisos por WhatsApp. Tú recibes todo siempre.</p><div id="dl"></div>
 <div style="margin-top:10px"><input id="dn" placeholder="Nombre (ej: Asistente TONS)" style="margin-bottom:6px"><input id="dt" type="tel" placeholder="WhatsApp (+56 9 1234 5678)" style="margin-bottom:6px">
 <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="alertas" style="width:auto;min-height:0"> Alertas del sistema</label>
 <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="horas" checked style="width:auto;min-height:0"> Horas por confirmar</label>
 <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="resumen" style="width:auto;min-height:0"> Resumen diario</label>
 <button id="da">Agregar destinatario</button></div></div>
-<div class="box" id="rbox" hidden><b>Auto-pausa del agente</b><div id="rmot" class="msg"></div><button id="rean">Ya lo corregí: reanudar</button></div>
-<button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
-<button id="rf" style="background:none;color:var(--ac);border:1.5px solid var(--ac)">Actualizar</button>
-<div class="msg" id="msg"></div>
+</section>
+
 </div></div>
 <script src="config.js"></script>
 <script>
@@ -64,6 +77,9 @@ const $=s=>document.querySelector(s),RELAY=(window.LP_CONFIG&&window.LP_CONFIG.r
 const E=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={get:k=>localStorage.getItem(k)||sessionStorage.getItem(k)||'',set:k2=>0};
 const SAVE=(k,v)=>{const r=document.querySelector('#rec');(r&&!r.checked?sessionStorage:localStorage).setItem(k,v)};
+function go(x){if(!document.getElementById('tp-'+x))x='resumen';document.querySelectorAll('.tp').forEach(s=>s.hidden=s.id!=='tp-'+x);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));try{history.replaceState(null,'','#'+x)}catch(e){}window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('#nav button[data-t]');if(b)go(b.dataset.t)});
+go((location.hash||'').slice(1));
 let PIN=ST.get('apin');
 const SW=[['pausa_total','Pausar TODO','Detiene envíos, ofertas, lectura de agenda e ingresos'],['pausa_pacientes','Mensajes a pacientes','Ofertas y confirmaciones por WhatsApp'],['pausa_dr','Mensajes a ti','Resumen diario y alertas por WhatsApp'],['pausa_detector','Detector de horas libres','No se crean horas nuevas desde la agenda'],['pausa_formulario','Ingresos por formulario y TONS','No se procesan nuevas solicitudes']];
 function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
@@ -75,12 +91,12 @@ function frescura(e,lat){
  e=e||{};const now=Date.now()/1000,sc=e.scraper_epoch?now-e.scraper_epoch:null,so=e.solicitudes_epoch?now-e.solicitudes_epoch:null,la=lat==null?null:lat*60;
  const cA=col(la,15,45),cS=col(sc,45,120),cP=col(so,15,45);
  let ban,cls;
- if(cA==='r'){ban='⚠ DATOS DESACTUALIZADOS: el sistema no reporta '+ago(la)+'. El Mac puede estar apagado o sin internet; lo que ves puede no ser lo último.';cls='r'}
+ if(cA==='r'){ban='⚠ DATOS DESACTUALIZADOS: el sistema no reporta '+ago(la)+'. El servidor puede estar detenido o sin internet; lo que ves puede no ser lo último.';cls='r'}
  else if(cS==='r'||cP==='r'){ban='⚠ Parte de la información está atrasada (ver abajo).';cls='y'}
  else{ban='✔ Todo al día · el sistema reportó '+ago(la);cls='g'}
  const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
- return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
+ return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (servidor)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
 function dot(c){return `<span class="dot ${c}"></span>`}
 function pintar(j){
  const e=j.estado||{},c=j.control||{};let al='';
@@ -88,7 +104,7 @@ function pintar(j){
  if(e.auto_pausa)al+=`<div class="alert w"><b>Pausa automática:</b> ${E(e.auto_pausa)}</div>`;
  $('#alerts').innerHTML=al;$('#fresh').innerHTML=frescura(e,j.latido_min);
  const lat=j.latido_min==null?'sin datos':'hace '+j.latido_min+' min';
- $('#st').innerHTML=[[dot(j.latido_min!=null&&j.latido_min<=15?'g':'r')+'Agente del Mac',lat],[dot(e.bridge?'g':'r')+'WhatsApp',e.bridge?'conectado':'desconectado'],[dot(e.scraper_min!=null&&e.scraper_min<=120?'g':'y')+'Lectura de agenda',e.scraper_min==null?'—':'hace '+e.scraper_min+' min'],[dot('g')+'En cola / ofertas activas / por confirmar',(e.cola||0)+' / '+(e.ofertas_activas||0)+' / '+(e.por_confirmar||0)],[dot('g')+'Pacientes en espera',e.en_espera||0],[dot(e.envio_pacientes?'g':'y')+'Envío a pacientes',e.envio_pacientes?'activo':'apagado (borrador)']].map(x=>`<div class="row"><span>${x[0]}</span><b>${E(x[1])}</b></div>`).join('');
+ $('#st').innerHTML=[[dot(j.latido_min!=null&&j.latido_min<=15?'g':'r')+'Agente (servidor)',lat],[dot(e.bridge?'g':'r')+'WhatsApp',e.bridge?'conectado':'desconectado'],[dot(e.scraper_min!=null&&e.scraper_min<=120?'g':'y')+'Lectura de agenda',e.scraper_min==null?'—':'hace '+e.scraper_min+' min'],[dot('g')+'En cola / ofertas activas / por confirmar',(e.cola||0)+' / '+(e.ofertas_activas||0)+' / '+(e.por_confirmar||0)],[dot('g')+'Pacientes en espera',e.en_espera||0],[dot(e.envio_pacientes?'g':'y')+'Envío a pacientes',e.envio_pacientes?'activo':'apagado (borrador)']].map(x=>`<div class="row"><span>${x[0]}</span><b>${E(x[1])}</b></div>`).join('');
  $('#sw').innerHTML=SW.map(s=>`<div class="row"><div><b>${s[1]}</b><small>${s[2]}</small></div><button class="sw ${c[s[0]]?'on':''}" data-k="${s[0]}" data-v="${c[s[0]]?0:1}" aria-label="${s[1]}"></button></div>`).join('');
  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>cambiar(b.dataset.k,+b.dataset.v));
  $('#dl').innerHTML=(c.destinatarios||[]).map(d=>`<div class="row"><div><b>${E(d.nombre)}</b><small>+${E(d.tel)} · ${E(d.eventos.join(', '))}</small></div><button class="sw" style="width:auto;height:auto;padding:6px 12px;border-radius:8px;background:none;color:#b3261e;border:1.5px solid #b3261e;font-size:14px" onclick="quitar('${E(d.id)}')">Quitar</button></div>`).join('')||'<small>Solo tú, por ahora.</small>';
