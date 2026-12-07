@@ -32,6 +32,14 @@ button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;borde
 <div id="fresh"></div>
 <div class="box"><b>Estado del agente</b><div id="st" style="margin-top:6px"></div></div>
 <div class="box"><b>Pausar funciones</b><p class="lead" style="margin:2px 0 6px">Rojo = pausado. Corrige con Claude y luego reactiva.</p><div id="sw"></div></div>
+<div class="box"><b>Bloqueos de agenda</b><p class="lead" style="margin:2px 0 6px">Fechas u horas en que NO se ofrecen horas a pacientes: vacaciones, congresos, almuerzo, reuniones. Se aplica en menos de 5 minutos.</p><div id="bl"></div>
+<div style="margin-top:10px"><input id="bm" placeholder="Motivo (ej: Vacaciones, Congreso SORCH)" style="margin-bottom:6px">
+<div style="display:flex;gap:8px;margin-bottom:6px"><div style="flex:1"><small>Desde (fecha)</small><input id="bd" type="date"></div><div style="flex:1"><small>Hasta (fecha)</small><input id="bh" type="date"></div></div>
+<div style="display:flex;gap:8px;margin-bottom:6px"><div style="flex:1"><small>Hora desde</small><input id="bhi" type="time"></div><div style="flex:1"><small>Hora hasta</small><input id="bhf" type="time"></div></div>
+<small>Días de la semana (vacío = según fechas)</small>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 6px;font-size:14px"><label><input type="checkbox" class="bdw" value="0" style="width:auto;min-height:0"> Lun</label><label><input type="checkbox" class="bdw" value="1" style="width:auto;min-height:0"> Mar</label><label><input type="checkbox" class="bdw" value="2" style="width:auto;min-height:0"> Mié</label><label><input type="checkbox" class="bdw" value="3" style="width:auto;min-height:0"> Jue</label><label><input type="checkbox" class="bdw" value="4" style="width:auto;min-height:0"> Vie</label></div>
+<p class="lead" style="margin:0">Vacaciones: solo fechas. Un día: solo "desde". Almuerzo diario: solo horas. Bloque semanal: días + horas.</p>
+<button id="ba">Agregar bloqueo</button></div></div>
 <div class="box"><b>Destinatarios de avisos</b><p class="lead" style="margin:2px 0 6px">Personas que reciben avisos por WhatsApp. Tú recibes todo siempre.</p><div id="dl"></div>
 <div style="margin-top:10px"><input id="dn" placeholder="Nombre (ej: Asistente TONS)" style="margin-bottom:6px"><input id="dt" type="tel" placeholder="WhatsApp (+56 9 1234 5678)" style="margin-bottom:6px">
 <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" class="de" value="alertas" style="width:auto;min-height:0"> Alertas del sistema</label>
@@ -74,11 +82,28 @@ function pintar(j){
  $('#sw').innerHTML=SW.map(s=>`<div class="row"><div><b>${s[1]}</b><small>${s[2]}</small></div><button class="sw ${c[s[0]]?'on':''}" data-k="${s[0]}" data-v="${c[s[0]]?0:1}" aria-label="${s[1]}"></button></div>`).join('');
  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>cambiar(b.dataset.k,+b.dataset.v));
  $('#dl').innerHTML=(c.destinatarios||[]).map(d=>`<div class="row"><div><b>${E(d.nombre)}</b><small>+${E(d.tel)} · ${E(d.eventos.join(', '))}</small></div><button class="sw" style="width:auto;height:auto;padding:6px 12px;border-radius:8px;background:none;color:#b3261e;border:1.5px solid #b3261e;font-size:14px" onclick="quitar('${E(d.id)}')">Quitar</button></div>`).join('')||'<small>Solo tú, por ahora.</small>';
- $('#rbox').hidden=!(e.auto_pausa&&e.auto_pausa_tipo==='manual');$('#rmot').textContent=e.auto_pausa||'';
+ pintarBloq(c.bloqueos);$('#rbox').hidden=!(e.auto_pausa&&e.auto_pausa_tipo==='manual');$('#rmot').textContent=e.auto_pausa||'';
 }
+
+const DN=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+function fd(x){const p=String(x).split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function bdesc(b){let c;const h=b.hi?b.hi+'–'+b.hf:'día completo';
+ if(b.desde){c=(b.hasta&&b.hasta!==b.desde)?fd(b.desde)+' al '+fd(b.hasta):fd(b.desde);if(b.dias&&b.dias.length)c+=' · solo '+b.dias.map(i=>DN[i]).join(', ')}
+ else c=(b.dias&&b.dias.length)?'Cada '+b.dias.map(i=>DN[i]).join(', '):'Todos los días';
+ return c+' · '+h}
+function pintarBloq(bs){const hoy=new Date().toISOString().slice(0,10);
+ bs=(bs||[]).slice().sort((a,b)=>(a.desde||'0').localeCompare(b.desde||'0'));
+ $('#bl').innerHTML=bs.map(b=>{const pas=b.hasta&&b.hasta<hoy;return `<div class="row" style="${pas?'opacity:.5':''}"><div><b>${E(b.motivo)}${pas?' (pasado)':''}</b><small>${E(bdesc(b))}</small></div><button class="sw" style="width:auto;height:auto;padding:6px 12px;border-radius:8px;background:none;color:#b3261e;border:1.5px solid #b3261e;font-size:14px" onclick="quitarB('${E(b.id)}')">Quitar</button></div>`}).join('')||'<small>Sin bloqueos.</small>'}
+function quitarB(id){if(confirm('¿Quitar este bloqueo?'))cargar({tipo:'control',clave:'bloq_del',id})}
+$('#ba').onclick=()=>{const m=$('#bm').value.trim(),d=$('#bd').value,h=$('#bh').value,hi=$('#bhi').value,hf=$('#bhf').value,dias=[...document.querySelectorAll('.bdw:checked')].map(x=>+x.value);
+ if(m.length<2){$('#msg').textContent='Escribe el motivo.';return}
+ if(!d&&!hi&&!dias.length){$('#msg').textContent='Indica fechas, horas o días.';return}
+ if((hi||hf)&&(!hi||!hf||hf<=hi)){$('#msg').textContent='Revisa las horas: "hasta" debe ser posterior a "desde".';return}
+ if(d&&h&&h<d){$('#msg').textContent='La fecha "hasta" es anterior a "desde".';return}
+ cargar({tipo:'control',clave:'bloq_add',motivo:m,desde:d,hasta:h,hi,hf,dias}).then(()=>{['#bm','#bd','#bh','#bhi','#bhf'].forEach(k=>$(k).value='');document.querySelectorAll('.bdw').forEach(x=>x.checked=false)})};
 async function cargar(d){
  try{const j=await call(d||{tipo:'estado'});
-  if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('apin');show();$('#pe').textContent='Clave incorrecta'}else $('#msg').textContent='Bloqueado: espere una hora.';return}
+  if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('apin');show();$('#pe').textContent='Clave incorrecta'}else $('#msg').textContent=j.error==='datos'?'Datos no válidos: revisa motivo, fechas y horas.':j.error==='maximo'?'Demasiados registros: quita alguno.':'Bloqueado: espere una hora.';return}
   pintar(j);$('#msg').textContent='Actualizado '+new Date().toLocaleTimeString()
  }catch(e){$('#msg').textContent='Sin conexión'}
 }
