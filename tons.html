@@ -185,7 +185,7 @@ async function reenviar(id,b){if(!confirm('¿Reenviar la confirmación de la hor
 $('#q').oninput=pintar;
 async function acc(id,a){
  const p={tipo:'accion',id,accion:a};
- if(a==='agendo'){const c=prompt('Fecha y hora de la cita (AAAA-MM-DD HH:MM). Si no sabe la hora, solo la fecha. Si indica fecha, se le enviará la confirmación al paciente. Opcional');if(c===null)return;if(c)p.cita=c}
+ if(a==='agendo'){const c=prompt('Fecha y hora de la cita. Ejemplo: 10/12 14:30 (si no sabe la hora, solo la fecha: 10/12). Si la indica, se le envía la confirmación al paciente.');if(c===null)return;if(c)p.cita=c}
  if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
  await enviar(p)}
 $('#qrb').onclick=()=>{$('#qrov').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}};$('#qrx').onclick=()=>{$('#qrov').hidden=true};
