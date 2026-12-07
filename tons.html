@@ -17,7 +17,10 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 .msg{margin-top:10px;font-size:14.5px}.bad{color:var(--bad)}.good{color:var(--ac)}
 .days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
 [hidden]{display:none!important}
-.fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.row:first-child{border-top:0}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#b9c3c7}.dot.g{background:#1b7a3d}.dot.y{background:#a05a00}.dot.r{background:#b3261e}</style></head><body><div class="wrap">
+.fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.row:first-child{border-top:0}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#b9c3c7}.dot.g{background:#1b7a3d}.dot.y{background:#a05a00}.dot.r{background:#b3261e}.qrov{position:fixed;inset:0;background:#fbfbf9;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}.qrov img{width:min(80vw,62vh);height:auto}.qrov h2{font:600 22px Georgia,serif;color:#123c4a;margin:0 0 10px}.qrov p{color:#6b7880;font-size:14px;margin:8px 0}.qrov button{max-width:320px}
+.ast{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.ast.ok{background:#e6f4ea;color:#1b7a3d}.ast.no{background:#fdecea;color:#b3261e}.ast.pe{background:#fff4e0;color:#a05a00}.ast.ag{background:#eef1f2;color:#3f4d56}
+a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-ui,sans-serif;border-radius:12px;padding:13px;min-height:48px;margin-top:10px;color:#1d5466;border:1.5px solid #1d5466}</style></head><body><div class="wrap">
+<div class="qrov" id="qrov" hidden><h2>Escanee para entrar a la lista de espera</h2><img src="qr.svg" alt="Código QR del formulario"><p>Apunte la cámara del celular al código</p><p>cristobalparedes-ops.github.io/dr-paredes-agenda</p><button id="qrx">Cerrar</button></div>
 <h1>Acceso del asistente</h1>
 <p class="lead">Dr. Cristóbal Paredes · Informe una hora liberada o ingrese un paciente. El agente lo procesa en menos de 5 minutos.</p>
 
@@ -25,7 +28,9 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 
 <div id="main" hidden>
 <div id="fresh"></div>
-<div class="tabs"><button class="s" id="t1">Hora liberada</button><button class="s" id="t2">Paciente nuevo</button><button class="s" id="t3">Lista</button></div>
+<div class="tabs"><button class="s" id="t1">Hora liberada</button><button class="s" id="t2">Paciente nuevo</button><button class="s" id="t3">Lista</button><button class="s" id="t4">Asistencia</button></div>
+<button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
+
 
 <div class="box" id="p1">
 <label for="dia">Día</label><input id="dia" type="date">
@@ -49,6 +54,7 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 <input id="q" placeholder="Buscar nombre o teléfono" style="margin-bottom:8px">
 <div class="msg" id="lts"></div><div id="lst"></div>
 </div>
+<div class="box" id="p4" hidden><b>Asistencia a citas</b><p class="lead" style="margin:2px 0 6px">Si no alcanza a responder el WhatsApp, márquelo aquí.</p><div id="asl"></div></div>
 <div class="msg" id="msg"></div>
 </div>
 </div>
@@ -60,8 +66,8 @@ const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 $('#dias').innerHTML=DIAS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${[0,2,3,4].includes(i)?'checked':''}>${d}</label>`).join('');
 function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
 $('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)sessionStorage.setItem('pin',PIN);show()};
-function tab(n){if(n!==2)cargar();['p1','p2','p3'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
-$('#t1').onclick=()=>tab(0);$('#t2').onclick=()=>tab(1);$('#t3').onclick=()=>tab(2);
+function tab(n){if(n!==2)cargar();['p1','p2','p3','p4'].forEach((p,i)=>$('#'+p).hidden=i!==n);if(n===2)cargar()}
+$('#t1').onclick=()=>tab(0);$('#t2').onclick=()=>tab(1);$('#t3').onclick=()=>tab(2);$('#t4').onclick=()=>tab(3);
 function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+c}
 async function enviar(payload){
  if(!RELAY){msg('Modo de prueba: no hay receptor configurado, nada se envió.','bad');return}
@@ -100,6 +106,14 @@ function frescura(e,lat){
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
  return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (agente del Mac)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
 let FILAS=[];
+
+function asHtml(a,acc){if(!a||!a.recientes)return '<small>Sin datos todavía.</small>';
+ const cl={'llegó':'ok','no llegó':'no','por confirmar':'pe','agendada':'ag'};
+ const hd=`<div class="row"><span>Llegaron</span><b>${a.llegaron||0}</b></div><div class="row"><span>No llegaron</span><b>${a.no_llegaron||0}</b></div><div class="row"><span>Por confirmar (preguntado al asistente)</span><b>${a.por_confirmar||0}</b></div><div class="row"><span>Agendadas, aún sin pasar</span><b>${a.agendadas||0}</b></div>`;
+ const fl=a.recientes.map(c=>`<div class="row"><div><b>${E(c.nombre)}</b><small>${E(c.fecha_hora.slice(8,10)+'/'+c.fecha_hora.slice(5,7)+' '+(c.fecha_hora.slice(11)==='23:00'&&c.origen==='tons_fecha'?'':c.fecha_hora.slice(11)))}${c.por?' · informó '+E(c.por):''}</small></div><div style="text-align:right"><span class="ast ${cl[c.estado]||'ag'}">${E(c.estado)}</span>${acc&&(c.estado==='por confirmar')?`<div style="display:flex;gap:6px;margin-top:4px"><button class="s" style="margin:0;padding:6px 10px;min-height:36px;font-size:13px" onclick="asis(${c.id},'asistio')">Llegó</button><button class="s" style="margin:0;padding:6px 10px;min-height:36px;font-size:13px" onclick="asis(${c.id},'no_asistio')">No llegó</button></div>`:''}</div></div>`).join('');
+ return hd+(fl?'<div style="margin-top:8px"><b>Últimas citas</b></div>'+fl:'')}
+async function asis(id,a){if(await enviar({tipo:'accion',cita_id:id,accion:a}))setTimeout(cargar,1500)}
+
 function confirmar(a){
  $('#conf').innerHTML=a.length?'<div class="box" style="border-color:#a05a00"><b>Horas por confirmar</b>'+a.map(h=>`<div style="margin-top:8px">${E(h.dia)} ${E(h.hora)} · ${h.candidatos} candidato(s)<div style="display:flex;gap:6px"><button style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'confirmar_hora')">Confirmar y contactar</button><button class="s" style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'descartar_hora')">Descartar</button></div></div>`).join('')+'</div>':''}
 async function hora(id,a){if(await enviar({tipo:'accion',liberacion:id,accion:a}))setTimeout(cargar,1500)}
@@ -110,7 +124,7 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';sessionStorage.removeItem('pin');show();alert('Clave incorrecta')}else $('#lts').textContent='Bloqueado o sin acceso.';return}
-  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  FILAS=j.filas;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
 function pintar(){
@@ -123,8 +137,9 @@ function pintar(){
 $('#q').oninput=pintar;
 async function acc(id,a){
  const p={tipo:'accion',id,accion:a};
- if(a==='agendo'){const c=prompt('Fecha de la cita (AAAA-MM-DD), opcional');if(c===null)return;if(c)p.cita=c}
+ if(a==='agendo'){const c=prompt('Fecha y hora de la cita (AAAA-MM-DD HH:MM). Si no sabe la hora, solo la fecha. Opcional');if(c===null)return;if(c)p.cita=c}
  if(a==='nota'){const t=prompt('Nota');if(!t)return;p.texto=t}
  await enviar(p)}
+$('#qrb').onclick=()=>{$('#qrov').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}};$('#qrx').onclick=()=>{$('#qrov').hidden=true};
 show();if(PIN)cargar();setInterval(()=>PIN&&cargar(),60000);
 </script></body></html>
