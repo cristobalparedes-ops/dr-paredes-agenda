@@ -154,8 +154,11 @@ function asHtml(a,acc){if(!a||!a.recientes)return '<small>Sin datos todavía.</s
 async function asis(id,a){if(await enviar({tipo:'accion',cita_id:id,accion:a}))setTimeout(cargar,1500)}
 
 function confirmar(a){
- $('#conf').innerHTML=a.length?'<div class="box" style="border-color:#a05a00"><b>Horas por confirmar</b>'+a.map(h=>`<div style="margin-top:8px">${E(h.dia)} ${E(h.hora)} · ${h.candidatos} candidato(s)<div style="display:flex;gap:6px"><button style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'confirmar_hora')">Confirmar y contactar</button><button class="s" style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'descartar_hora')">Descartar</button></div></div>`).join('')+'</div>':''}
-async function hora(id,a){if(await enviar({tipo:'accion',liberacion:id,accion:a}))setTimeout(cargar,1500)}
+ const card=h=>{const n=h.nombres||[],p=n[0];
+  const quien=p?`<div class="fact" style="margin:6px 0"><b style="font-size:14px">Se le ofrecerá primero a:</b><br><b>${E(p.n)}</b> · <a href="https://wa.me/${E(p.t)}" target="_blank" rel="noopener">${E(p.t)}</a><br><small>Recibirá un WhatsApp con la hora y 60 min para responder SÍ.${n.length>1?' Si no responde, sigue: '+n.slice(1).map(x=>E(x.n)).join(', ')+'.':' No hay más candidatos después de esta persona.'}</small></div>`:`<div class="fb y" style="margin:6px 0;font-size:13.5px">${h.candidatos?h.candidatos+' candidato(s) (nombres no disponibles hasta actualizar el servidor).':'Ningún paciente en espera calza con esta hora: nadie recibirá mensaje.'}</div>`;
+  return `<div style="margin-top:10px"><b>${fd(h.dia,h.hora)}</b>${quien}<div style="display:flex;gap:6px"><button style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'confirmar_hora',${E(JSON.stringify(p?p.n:'')).replace(/&quot;/g,'&quot;')})">Confirmar y contactar</button><button class="s" style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'descartar_hora')">Descartar</button></div></div>`};
+ $('#conf').innerHTML=a.length?'<div class="box" style="border-color:#a05a00"><b>Horas por confirmar</b><p class="lead" style="margin:2px 0 0">Horas que se liberaron en la agenda. Nadie recibe mensaje hasta que usted confirme.</p>'+a.map(card).join('')+'</div>':''}
+async function hora(id,a,nom){if(a==='confirmar_hora'&&nom&&!confirm('Se enviará un WhatsApp a '+nom+' ofreciéndole esta hora. ¿Continuar?'))return;if(await enviar({tipo:'accion',liberacion:id,accion:a}))setTimeout(cargar,1500)}
 const E=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function cargar(){
  if(!RELAY){$('#lts').textContent='Modo de prueba.';return}
