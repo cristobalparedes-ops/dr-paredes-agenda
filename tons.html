@@ -18,8 +18,8 @@ button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
 .days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
 
 h2{font:600 20px var(--serif);color:var(--ac2);margin:4px 0 10px}h3{font:700 14px var(--sans);color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
-.nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--paper);padding:10px 16px;margin:0 -16px 10px;z-index:5;border-bottom:1px solid var(--rule);-webkit-overflow-scrolling:touch}
-.nav button{flex:none;width:auto;min-height:40px;padding:8px 14px;margin:0;font-size:14.5px;background:none;color:var(--ac);border:1.5px solid var(--ac);border-radius:99px;white-space:nowrap}.nav button.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
+.nav{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;background:var(--paper);padding:10px 16px;margin:0 -16px 10px;z-index:5;border-bottom:1px solid var(--rule);-webkit-overflow-scrolling:touch}
+.nav button{flex:none;width:auto;min-height:34px;padding:5px 10px;margin:0;font-size:13.5px;background:none;color:var(--ac);border:1.5px solid var(--ac);border-radius:99px;white-space:nowrap}.nav button.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
 .bd{display:inline-block;margin-left:6px;background:#b3261e;color:#fff;border-radius:99px;font-style:normal;font-size:12px;padding:1px 7px;font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.cardn{display:block;text-align:left;margin:0;min-height:0;padding:12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:12px;font-weight:500}.cardn b{display:block;font:700 26px var(--serif);color:var(--ac2)}.cardn span{font-size:13.5px;color:var(--faint)}.cardn.hot{border:2px solid #1b7a3d;background:#f0f8f2}.cardn.hot b{color:#1b7a3d}
 [hidden]{display:none!important}
@@ -35,12 +35,12 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 
 <div id="main" hidden>
 <nav class="nav" id="nav">
-<a class="navl" href="control.html" style="align-self:center;white-space:nowrap;padding:8px 10px;font-weight:700;color:#0e5a73;text-decoration:none">‹ Panel principal</a><button data-t="inicio">Inicio</button><button data-t="agendar">Por agendar<i class="bd" id="b-agendar" hidden></i></button><button data-t="horas">Horas<i class="bd" id="b-horas" hidden></i></button><button data-t="pacientes">Pacientes</button><button data-t="nuevo">+ Paciente nuevo</button><button data-t="asistencia">Asistencia</button><button data-t="actividad">Actividad</button>
+<a class="navl" href="control.html" style="align-self:center;white-space:nowrap;padding:4px 6px;font-size:13.5px;font-weight:700;color:#0e5a73;text-decoration:none">‹ Panel</a><a class="navl" href="base.html" style="align-self:center;white-space:nowrap;padding:4px 6px;font-size:13.5px;font-weight:700;color:#0e5a73;text-decoration:none">Base ›</a><button data-t="inicio">Inicio</button><button data-t="agendar">Por agendar<i class="bd" id="b-agendar" hidden></i></button><button data-t="horas">Horas<i class="bd" id="b-horas" hidden></i></button><button data-t="pacientes">Pacientes</button><button data-t="nuevo">+ Paciente nuevo</button><button data-t="asistencia">Asistencia</button><button data-t="actividad">Actividad</button>
 </nav>
 <div class="msg" id="msg"></div>
 <section class="tp" id="tp-inicio"><h2>Inicio</h2><div id="fresh"></div><div id="resumen"></div>
 <h3>Accesos rápidos</h3>
-<button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
+<button id="qrb">Mostrar QR para pacientes</button><a class="btn" href="base.html">Base de pacientes (administrar)</a><a class="btn" href="guia-plataforma.pdf" target="_blank" rel="noopener">Guía de la plataforma (PDF)</a>
 
 
 
@@ -173,13 +173,13 @@ function hlHtml(){
  const cab=`<div class="box" style="border-color:#1d5466"><b>Agenda de la clínica</b><div class="row"><span>Última actualización</span><b>${E(cuando)}</b></div>`+(HL.length?`<div class="row"><span>Horas libres (según tu horario y sin bloqueos)</span><b>${HL.length}</b></div><div class="row"><span>Próxima hora libre</span><b>${fd(HL[0].dia,HL[0].hora)}</b></div>`:'<p class="lead" style="margin:6px 0 0">No hay horas libres publicadas en tu horario de atención.</p>')+'</div>';
  if(!HL.length)return cab;
  const por={};HL.forEach(h=>{(por[h.dia]=por[h.dia]||[]).push(h)});
- const NM={};FILAS.forEach(f=>NM[f.id]=f);const esp=FILAS.filter(f=>f.estado==='en_espera').length;
+ const NM={};FILAS.forEach(f=>NM[f.id]=f);const esp=FILAS.filter(f=>f.estado==='en_espera').length,con=new Set();HL.forEach(h=>(h.ids||[]).forEach(x=>con.add(x[0])));
  const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
  const fila=h=>{const ids=(h.ids||[]).filter(x=>NM[x[0]]);
   const b=ids.map(x=>{const f=NM[x[0]];return `<button class="pb ${x[1]?'':'x'}" title="${E(f.nombre)}" onclick="verPac(${f.id},'${E(h.dia)}','${E(h.hora)}')">${E(ini(f.nombre))} <small>${E(f.nombre.split(' ')[0])}</small></button>`}).join('');
-  const nofit=Math.max(0,esp-ids.length);
-  return `<div class="hr"><b>${E(h.hora)}</b>${b||(h.n?`<span class="chip g">${h.n} paciente(s)</span>`:'<span class="no">Ningún paciente en espera calza con esta hora</span>')}${b&&nofit?`<span class="no">+${nofit} no calzan</span>`:''}</div>`};
- return cab+'<div class="box"><b>Horas disponibles</b><p class="lead" style="margin:2px 0 6px">Toque un paciente (verde = tiene marcado ese horario; amarillo = podría, pero no marcó ese horario) para abrir su ficha y ofrecerle la hora.</p>'+Object.keys(por).map(d=>`<div style="margin-top:10px"><small><b>${fd(d)}</b></small>${por[d].map(fila).join('')}</div>`).join('')+'</div>'}
+  
+  return `<div class="hr"><b>${E(h.hora)}</b>${b||(h.n?`<span class="chip g">${h.n} paciente(s)</span>`:'<span class="no">Ningún paciente en espera calza con esta hora</span>')}</div>`};
+ return cab+'<div class="box"><b>Horas disponibles</b><p class="lead" style="margin:2px 0 6px">${con.size} de ${esp} pacientes en espera calzan con alguna hora. Toque un paciente para abrir su ficha y ofrecerle la hora (verde: marcó ese horario; amarillo: podría, pero no lo marcó).</p>'+Object.keys(por).map(d=>`<div style="margin-top:10px"><small><b>${fd(d)}</b></small>${por[d].map(fila).join('')}</div>`).join('')+'</div>'}
 function verPac(id,dia,hora){const f=FILAS.find(x=>x.id===id);if(!f)return;$('#q').value=f.nombre;go('pacientes');$('#volver').hidden=false;pintar();
  const sel=document.getElementById('oh'+id);if(sel){for(const o of sel.options)if(o.value===dia+'|'+hora)sel.value=o.value;sel.scrollIntoView({block:'center'})}window.scrollTo({top:0})}
 document.addEventListener('click',e=>{if(e.target.closest('#volverb')){$('#q').value='';$('#volver').hidden=true;pintar();go('horas')}});
