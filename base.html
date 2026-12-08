@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Base de pacientes · Dr. Paredes</title>
+<style>
+:root{--paper:#fbfbf9;--card:#fff;--ink:#17252e;--soft:#3f4d56;--faint:#6b7880;--ac:#1d5466;--ac2:#123c4a;--rule:#dde2e4;--bad:#b3261e;--serif:Georgia,'Newsreader',serif;--sans:system-ui,'Source Sans 3',sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 50px}
+h1{font:600 24px var(--serif);color:var(--ac2);margin:0 0 4px}.lead{color:var(--faint);margin:0 0 16px;font-size:14px}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:10px 0 4px}
+input,select{width:100%;font:inherit;border:1.5px solid #b9c3c7;border-radius:10px;padding:11px;min-height:46px;background:var(--paper);color:var(--ink)}
+button{font:600 16px var(--sans);background:var(--ac2);color:#fff;border:0;border-radius:12px;padding:14px;width:100%;min-height:50px;margin-top:14px;cursor:pointer}
+button.s{background:none;color:var(--ac);border:1.5px solid var(--ac)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{margin:0;padding:10px}
+.msg{margin-top:10px;font-size:14.5px}.bad{color:var(--bad)}.good{color:var(--ac)}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.days input{width:auto;min-height:0}
+
+h2{font:600 20px var(--serif);color:var(--ac2);margin:4px 0 10px}h3{font:700 14px var(--sans);color:var(--soft);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
+.nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--paper);padding:10px 16px;margin:0 -16px 10px;z-index:5;border-bottom:1px solid var(--rule);-webkit-overflow-scrolling:touch}
+.nav button{flex:none;width:auto;min-height:40px;padding:8px 14px;margin:0;font-size:14.5px;background:none;color:var(--ac);border:1.5px solid var(--ac);border-radius:99px;white-space:nowrap}.nav button.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
+.bd{display:inline-block;margin-left:6px;background:#b3261e;color:#fff;border-radius:99px;font-style:normal;font-size:12px;padding:1px 7px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.cardn{display:block;text-align:left;margin:0;min-height:0;padding:12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:12px;font-weight:500}.cardn b{display:block;font:700 26px var(--serif);color:var(--ac2)}.cardn span{font-size:13.5px;color:var(--faint)}.cardn.hot{border:2px solid #1b7a3d;background:#f0f8f2}.cardn.hot b{color:#1b7a3d}
+[hidden]{display:none!important}
+.hr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #e3eaed}.hr>b{min-width:48px}.pb{margin:0;width:auto;min-height:38px;padding:4px 11px;border-radius:99px;font-size:14px;font-weight:700;background:#e6f4ea;color:#1b7a3d;border:2px solid #1b7a3d}.pb.x{background:#fff7e0;color:#8a6200;border-color:#d9a400}.no{color:#8a949a;font-size:13px}.cand{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#e6f4ea;color:#1b7a3d}.cand.n{background:#eef1f2;color:#6b7880;font-weight:600}.fact{background:#f0f8f2;border:1px solid #b9dcc4;border-radius:10px;padding:8px;margin-top:8px}.fact select{min-height:40px;padding:6px;font-size:14px;margin-top:4px}.chip{display:inline-block;margin:3px 4px 0 0;padding:3px 9px;border-radius:99px;font-size:13px;font-weight:600;background:#eef1f2;color:#3f4d56}.chip.g{background:#e6f4ea;color:#1b7a3d}
+.fb{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:10px}.fb.g{background:#e6f4ea;color:#1b7a3d}.fb.y{background:#fff4e0;color:#a05a00}.fb.r{background:#fdecea;color:#b3261e}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.row:first-child{border-top:0}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#b9c3c7}.dot.g{background:#1b7a3d}.dot.y{background:#a05a00}.dot.r{background:#b3261e}.qrov{position:fixed;inset:0;background:#fbfbf9;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}.qrov img{width:min(80vw,62vh);height:auto}.qrov h2{font:600 22px Georgia,serif;color:#123c4a;margin:0 0 10px}.qrov p{color:#6b7880;font-size:14px;margin:8px 0}.qrov button{max-width:320px}
+.ast{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.ast.ok{background:#e6f4ea;color:#1b7a3d}.ast.no{background:#fdecea;color:#b3261e}.ast.pe{background:#fff4e0;color:#a05a00}.ast.ag{background:#eef1f2;color:#3f4d56}
+a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-ui,sans-serif;border-radius:12px;padding:13px;min-height:48px;margin-top:10px;color:#1d5466;border:1.5px solid #1d5466}</style>
+<style>.top{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 6px}.top a{font-weight:700;color:#0e5a73;text-decoration:none;font-size:14.5px}
+.pc{background:#fff;border:1px solid var(--rule);border-radius:12px;margin:8px 0;overflow:hidden}.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;cursor:pointer;min-height:56px}.ph b{display:block}.ph small{color:var(--faint)}
+.pd{padding:0 12px 12px;border-top:1px solid var(--rule)}.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eef1f2;font-size:14px}.kv span{color:var(--faint)}.kv b{text-align:right;font-weight:600}
+.pd .two{display:flex;gap:8px}.pd .two button{margin-top:10px}.nt{white-space:pre-wrap;background:#fbfbf9;border:1px solid var(--rule);border-radius:8px;padding:8px;font-size:13.5px;margin:6px 0}
+.st-en_espera{background:#e6f4ea;color:#1b7a3d}.st-agendado{background:#e3f0f7;color:#0e5a73}.st-recontacto{background:#fff4e0;color:#a05a00}.st-descartado{background:#eef1f2;color:#6b7880}</style></head><body><div class="wrap">
+<div class="top"><a href="control.html">‹ Panel principal</a><a href="tons.html">Gestión de pacientes ›</a></div>
+<h1>Base de pacientes</h1>
+<p class="lead">Todos los pacientes del sistema: buscar, corregir datos, dar de baja o devolver a la lista de espera. El RUT y los correos no se muestran aquí.</p>
+<div class="box" id="pinbox"><label for="pin">Clave de acceso</label><input id="pin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Letras y/o números"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px"><input id="ver" type="checkbox" style="width:auto;min-height:0"> Mostrar clave</label><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:6px"><input id="rec" type="checkbox" checked style="width:auto;min-height:0"> Recordar en este dispositivo</label><button id="pinok">Entrar</button></div>
+<div id="main" hidden>
+<nav class="nav" id="nav"></nav>
+<input id="q" placeholder="Buscar por nombre, teléfono o tratamiento" style="margin-bottom:6px">
+<div class="msg" id="msg"></div>
+<div id="cnt" class="lead" style="margin:6px 0"></div>
+<div id="lst"></div>
+<div style="display:flex;gap:8px"><a class="btn" href="tons.html#nuevo" style="flex:1">+ Paciente nuevo</a><button class="s" id="csv" style="flex:1;margin-top:10px">Descargar lista (CSV)</button></div>
+<div style="text-align:right;margin:10px 0"><a href="#" id="salir" style="font-size:13.5px;color:#6b7880">Salir y olvidar la clave en este dispositivo</a></div>
+</div>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),RELAY=(window.LP_CONFIG&&window.LP_CONFIG.relay)||'';
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={get:k=>localStorage.getItem(k)||sessionStorage.getItem(k)||'',set:(k,v)=>{const r=$('#rec');(r&&!r.checked?sessionStorage:localStorage).setItem(k,v)},del:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
+let PIN=ST.get('pin'),P=[],F='todos',ABIERTO=null,SINBASE=false;
+const EST={en_espera:'En espera',agendado:'Agendado',recontacto:'Recontacto',descartado:'Dado de baja'};
+const CN={whatsapp:'Solo WhatsApp',correo:'Solo correo',ambos:'WhatsApp y correo'};
+const FIL=[['todos','Todos'],['en_espera','En espera'],['agendado','Agendados'],['recontacto','Recontacto'],['descartado','Dados de baja']];
+function msg(t,c){$('#msg').textContent=t;$('#msg').className='msg '+(c||'')}
+function show(){$('#pinbox').hidden=!!PIN;$('#main').hidden=!PIN}
+$('#ver').onchange=e=>{$('#pin').style.webkitTextSecurity=e.target.checked?'none':'disc'};
+$('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)ST.set('pin',PIN);show();if(PIN)cargar()};
+$('#salir').onclick=e=>{e.preventDefault();ST.del('pin');PIN='';show()};
+async function post(payload){payload.pin=PIN;const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});return r.json()}
+async function cargar(){
+ if(!RELAY){msg('Modo de prueba: sin receptor.','bad');return}
+ msg('Cargando…');
+ try{const j=await post({tipo:'lista'});
+  if(!j.ok){if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}else msg(j.error==='bloqueado'?'Demasiados intentos. Espere una hora.':'No se pudo cargar.','bad');return}
+  P=[];(j.filas||[]).forEach(f=>{if(f.tipo==='base')P=P.concat(f.pacs||[])});SINBASE=!P.length;
+  msg(SINBASE?'La base aún no está disponible: falta actualizar el servidor (paquete 11).':'Datos al '+(j.ts||''),SINBASE?'bad':'');pintar()
+ }catch(e){msg('Sin conexión.','bad')}}
+function nav(){const c=k=>k==='todos'?P.length:P.filter(p=>p.estado===k).length;
+ $('#nav').innerHTML=FIL.map(([k,t])=>`<button data-f="${k}" class="${F===k?'on':''}">${t} · ${c(k)}</button>`).join('')}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-f]');if(b){F=b.dataset.f;ABIERTO=null;pintar()}};
+$('#q').oninput=()=>pintar();
+function lista(){const q=$('#q').value.toLowerCase().trim();return P.filter(p=>(F==='todos'||p.estado===F)&&(!q||(p.nombre+' '+p.telefono+' '+p.tratamiento).toLowerCase().includes(q)))}
+function kv(k,v){return v||v===0?`<div class="kv"><span>${k}</span><b>${E(v)}</b></div>`:''}
+function ficha(p){const baja=p.estado==='descartado';
+ return `<div class="pd">${kv('Teléfono',p.telefono)}${kv('Estado',EST[p.estado]||p.estado)}${kv('Tratamiento',p.tratamiento)}${kv('Cita',p.cita)}${kv('Puede venir',p.horarios)}${kv('Aviso por',CN[p.canal]||p.canal)}${kv('Correo registrado',p.correo?'sí':'no')}${kv('Ingresó',(p.alta||'')+(p.origen?' · '+p.origen:''))}${kv('Ofertas enviadas',p.ofertas)}${kv('Veces sin agendar',p.intentos)}${kv('Inasistencias',p.noshows)}${kv('Motivo de baja',p.baja)}${kv('Control',p.control)}
+ ${p.notas?`<div class="nt">${E(p.notas)}</div>`:''}
+ <h3>Corregir datos</h3>
+ <label>Nombre</label><input id="e-n" value="${E(p.nombre)}"><label>WhatsApp</label><input id="e-t" inputmode="tel" value="${E(p.telefono)}"><label>Tratamiento</label><input id="e-r" value="${E(p.tratamiento)}">
+ <label>Avisar por</label><select id="e-c">${['whatsapp','correo','ambos'].filter(k=>k==='whatsapp'||p.correo).map(k=>`<option value="${k}" ${k===p.canal?'selected':''}>${CN[k]}</option>`).join('')}</select>
+ <button onclick="guardar(${p.pid})">Guardar cambios</button>
+ <div class="two"><a class="btn" style="flex:1" href="https://wa.me/${E(p.telefono)}" target="_blank" rel="noopener">Abrir WhatsApp</a>
+ ${p.estado==='agendado'?'':baja||p.estado==='recontacto'?`<button class="s" onclick="estado(${p.pid},'en_espera')">Volver a lista de espera</button>`:`<button class="s" onclick="estado(${p.pid},'descartado')">Dar de baja</button>`}</div>
+ <button class="s" onclick="nota(${p.pid})">Agregar nota</button></div>`}
+function pintar(){nav();const L=lista();
+ $('#cnt').textContent=L.length+' paciente(s)'+(F!=='todos'?' · '+(FIL.find(x=>x[0]===F)||[])[1]:'');
+ $('#lst').innerHTML=L.map(p=>`<div class="pc"><div class="ph" onclick="abrir(${p.pid})"><span><b>${E(p.nombre)}</b><small>${E(p.tratamiento||'sin tratamiento')} · ${E(p.telefono)}</small></span><span class="chip st-${E(p.estado)}">${E(EST[p.estado]||p.estado)}</span></div>${ABIERTO===p.pid?ficha(p):''}</div>`).join('')||(SINBASE?'':'<div class="msg">Sin resultados.</div>')}
+function abrir(id){ABIERTO=ABIERTO===id?null:id;pintar()}
+async function acc(payload,ok){try{const j=await post({tipo:'accion',...payload});if(j.ok){msg('✔ '+ok+' Se verá reflejado en menos de 5 minutos.','good');setTimeout(cargar,330000);return true}msg(j.error==='pin'?'Clave incorrecta.':'No se pudo enviar.','bad')}catch(e){msg('Sin conexión.','bad')}}
+async function guardar(id){const n=$('#e-n').value.trim(),t=$('#e-t').value.replace(/\D/g,'');
+ if(n.length<3){msg('Falta el nombre.','bad');return}if(!/^56\d{9}$/.test(t.length===9?'56'+t:t)){msg('WhatsApp inválido: use 9 dígitos (ej: 9 1234 5678) o 56…','bad');return}
+ await acc({id,accion:'editar',nombre:n,telefono:t,tratamiento:$('#e-r').value.trim(),canal_notif:$('#e-c').value},'Cambios enviados.')}
+async function estado(id,e){const p=P.find(x=>x.pid===id);let motivo='';
+ if(e==='descartado'){motivo=prompt('Motivo de la baja (ej: ya se atendió en otro lugar, no desea):','');if(motivo===null)return}
+ else if(!confirm('¿Volver a '+p.nombre+' a la lista de espera?'))return;
+ await acc({id,accion:'estado',estado:e,motivo},e==='descartado'?'Baja enviada.':'Vuelve a la lista de espera.')}
+async function nota(id){const t=prompt('Nota para la ficha del paciente:');if(t&&t.trim())await acc({id,accion:'nota',texto:t.trim()},'Nota enviada.')}
+$('#csv').onclick=()=>{const c=['Nombre','Telefono','Estado','Tratamiento','Cita','Horarios','Aviso por','Ingreso','Ofertas'],q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const t=[c.map(q).join(',')].concat(lista().map(p=>[p.nombre,p.telefono,EST[p.estado]||p.estado,p.tratamiento,p.cita,p.horarios,CN[p.canal]||p.canal,p.alta,p.ofertas].map(q).join(','))).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='pacientes.csv';a.click()};
+show();if(PIN)cargar();
+</script></div></body></html>
