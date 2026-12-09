@@ -71,7 +71,7 @@ a.btn{display:block;text-align:center;text-decoration:none;font:600 16px system-
 </section>
 <section class="tp" id="tp-asistencia" hidden><h2>Asistencia</h2><div class="box" id="p4"><b>Asistencia a citas</b><p class="lead" style="margin:2px 0 6px">Si no alcanza a responder el WhatsApp, márquelo aquí.</p><div id="asl"></div></div>
 </section>
-<section class="tp" id="tp-actividad" hidden><h2>Actividad reciente</h2><div id="act"></div></section>
+<section class="tp" id="tp-actividad" hidden><h2>Mensajes enviados</h2><p class="lead">Lo que el sistema envió (o no) a pacientes y al equipo. ✔ enviado · ⏳ en cola · ✘ falló · — cancelado.</p><div id="msgs"></div><h2 style="margin-top:18px">Actividad reciente</h2><div id="act"></div></section>
 
 </div>
 </div>
@@ -87,10 +87,13 @@ $('#pinok').onclick=()=>{PIN=$('#pin').value.trim();if(PIN)ST.set('pin',PIN);sho
 function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+c}
 async function enviar(payload){
  if(!RELAY){msg('Modo de prueba: no hay receptor configurado, nada se envió.','bad');return}
+ const clave=JSON.stringify(payload),ahoraMs=Date.now();window.__ult=window.__ult||{};
+ if(window.__ult[clave]&&ahoraMs-window.__ult[clave]<60000){msg('Ya se envió hace un momento. Espere unos minutos y revise «Actividad»; no hace falta repetirlo.','bad');return}
+ window.__ult[clave]=ahoraMs;const bt=window.__btn;if(bt&&document.contains(bt)){const tx=bt.textContent;bt.disabled=true;bt.textContent='Enviado ✔';setTimeout(()=>{bt.disabled=false;bt.textContent=tx},8000)}
  payload.pin=PIN;
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
   const j=await r.json();
-  if(j.ok){msg('✔ Enviado al servidor. En menos de 5 minutos verás el cambio en esta página (secciones Agendados y Actividad reciente).','good');return true}
+  if(j.ok){msg('✔ Recibido por el servidor a las '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'. Se procesa en menos de 3 minutos; el resultado llegará por WhatsApp al equipo y quedará en «Actividad». No lo repita.','good');return true}
   if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}
   else if(j.error==='bloqueado')msg('Demasiados intentos. Espere una hora.','bad');
   else msg('No se pudo enviar. Revise los datos.','bad');
@@ -124,9 +127,9 @@ function frescura(e,lat){
  const ui=e.ultimo_ingreso_epoch?new Date(e.ultimo_ingreso_epoch*1000).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
  const f=(c,t,v)=>`<div class="row"><span><span class="dot ${c}"></span>${t}</span><b>${v}</b></div>`;
  return `<div class="fb ${cls}">${ban}</div><div class="box" style="padding:6px 14px">${f(cA,'Sistema (servidor)',ago(la))}${f(cS,'Horas de la agenda (scraper)',ago(sc))}${f(cP,'Pacientes ingresados (formulario/TONS)','revisado '+ago(so))}<div class="row"><span>Último paciente ingresado</span><b>${ui}</b></div><div class="row"><span>Pacientes en la lista</span><b>${e.pacientes_total==null?'—':e.pacientes_total} (${e.en_espera==null?'—':e.en_espera} en espera)</b></div></div>`}
-let FILAS=[],HL=[],ACT=[];
+let FILAS=[],HL=[],ACT=[],MSGS=[];
 function go(x){if(!document.getElementById('tp-'+x))x='inicio';document.querySelectorAll('.tp').forEach(s=>s.hidden=s.id!=='tp-'+x);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));try{history.replaceState(null,'','#'+x)}catch(e){}window.scrollTo(0,0)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-go]');if(b)go(b.dataset.t||b.dataset.go)});
+document.addEventListener('click',e=>{window.__btn=e.target.closest('button[onclick]');const b=e.target.closest('[data-t],[data-go]');if(b)go(b.dataset.t||b.dataset.go)});
 let PAN=0,CONFN=0;
 function resumen(){
  const esp=FILAS.filter(f=>f.estado==='en_espera'),cand=esp.filter(f=>(f.calza||[]).length).length,ag=FILAS.filter(f=>f.estado==='agendado').length;
@@ -166,7 +169,7 @@ async function cargar(){
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'lista',pin:PIN})});
   const j=await r.json();
   if(!j.ok){if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}else{PIN='';ST.del('pin');show();alert('Clave bloqueada por demasiados intentos fallidos. Espere una hora e intente de nuevo.')};return}
-  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];ACT=(j.estado||{}).actividad||[];FILAS=j.filas.filter(f=>f.id);EST=j.estado||{};PAN=(((j.estado||{}).por_agendar||{}).lista||[]).length;CONFN=(j.confirmar||[]).length;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
+  HL=(j.filas.find(f=>f.tipo==='horas_libres')||{}).horas||[];ACT=(j.estado||{}).actividad||[];MSGS=(j.filas.find(f=>f.tipo==='mensajes')||{}).items||[];FILAS=j.filas.filter(f=>f.id);EST=j.estado||{};PAN=(((j.estado||{}).por_agendar||{}).lista||[]).length;CONFN=(j.confirmar||[]).length;$('#fresh').innerHTML=frescura(j.estado,j.latido_min);confirmar(j.confirmar||[]);$('#asl').innerHTML=asHtml((j.estado||{}).asistencia,true);$('#pag').innerHTML=pagHtml((j.estado||{}).por_agendar,true);$('#lts').textContent=FILAS.length+' pacientes · actualizada '+E(j.ts);pintar()
  }catch(e){$('#lts').textContent='No se pudo cargar la lista.'}
 }
 let EST={};
@@ -218,6 +221,8 @@ function pintar(){
   +(ag.length?sec('Agendados',ag.length,'#1b7a3d')+ag.map(cardAgendado).join(''):'')
   +(ot.length?sec('Otros (recontacto)',ot.length)+ot.map(cardOtro).join(''):'')
   ||'<div class="msg">Sin resultados.</div>';
+ const IC={enviado:'✔',pendiente:'⏳',error:'✘',cancelado:'—'},CL={enviado:'#1b7a3d',pendiente:'#a05a00',error:'#b3261e',cancelado:'#6b7880'};
+ $('#msgs').innerHTML='<div class="box">'+(MSGS.length?MSGS.map(m=>`<div class="row" style="align-items:flex-start"><span><small>${E(m.t)}</small> <b>${E(m.p)}</b><br><small>${E(m.k)} · ${m.c==='correo'?'correo':'WhatsApp'}${m.x?' · '+E(m.x):''}</small></span><b style="color:${CL[m.e]||'#333'};white-space:nowrap">${IC[m.e]||''} ${E(m.e)}</b></div>`).join(''):'<p class="lead" style="margin:4px 0 0">Sin mensajes registrados todavía (aparecerán al actualizar el servidor).</p>')+'</div>';
  $('#act').innerHTML='<div class="box">'+(ACT.length?ACT.map(a=>`<div class="row" style="align-items:flex-start"><span><small>${E(a.ts)}</small> ${E(a.txt)}</span></div>`).join(''):'<p class="lead" style="margin:4px 0 0">Sin actividad registrada todavía.</p>')+'</div>'}
 async function reenviar(id,b){if(!confirm('¿Reenviar la confirmación de la hora a '+b.dataset.n+' por el canal que eligió?'))return;if(await enviar({tipo:'accion',id,accion:'reenviar_confirmacion'}))setTimeout(cargar,20000)}
 $('#q').oninput=pintar;
