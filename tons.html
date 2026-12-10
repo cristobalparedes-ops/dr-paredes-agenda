@@ -93,7 +93,7 @@ async function enviar(payload){
  payload.pin=PIN;
  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
   const j=await r.json();
-  if(j.ok){msg('✔ Recibido por el servidor a las '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'. Se procesa en menos de 3 minutos; el resultado llegará por WhatsApp al equipo y quedará en «Actividad». No lo repita.','good');return true}
+  if(j.ok){msg('✔ Recibido por el servidor a las '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'. Ahora el servidor lo procesa; esta pantalla le mostrará el resultado real del envío (puede tardar 1–2 minutos). No lo repita.','good');if(payload.tipo==='accion')seguir();return true}
   if(j.error==='pin'){PIN='';ST.del('pin');show();alert('Clave incorrecta')}
   else if(j.error==='bloqueado')msg('Demasiados intentos. Espere una hora.','bad');
   else msg('No se pudo enviar. Revise los datos.','bad');
@@ -161,6 +161,17 @@ function confirmar(a){
   const quien=p?`<div class="fact" style="margin:6px 0"><b style="font-size:14px">Se le ofrecerá primero a:</b><br><b>${E(p.n)}</b> · <a href="https://wa.me/${E(p.t)}" target="_blank" rel="noopener">${E(p.t)}</a><br><small>Recibirá un WhatsApp con la hora y 60 min para responder SÍ.${n.length>1?' Si no responde, sigue: '+n.slice(1).map(x=>E(x.n)).join(', ')+'.':' No hay más candidatos después de esta persona.'}</small></div>`:`<div class="fb y" style="margin:6px 0;font-size:13.5px">${h.candidatos?h.candidatos+' candidato(s) (nombres no disponibles hasta actualizar el servidor).':'Ningún paciente en espera calza con esta hora: nadie recibirá mensaje.'}</div>`;
   return `<div style="margin-top:10px"><b>${fd(h.dia,h.hora)}</b>${quien}<div style="display:flex;gap:6px"><button style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'confirmar_hora',${E(JSON.stringify(p?p.n:'')).replace(/&quot;/g,'&quot;')})">Confirmar y contactar</button><button class="s" style="margin:4px 0;padding:8px;min-height:40px;font-size:14px" onclick="hora(${h.id},'descartar_hora')">Descartar</button></div></div>`};
  $('#conf').innerHTML=a.length?'<div class="box" style="border-color:#a05a00"><b>Horas por confirmar</b><p class="lead" style="margin:2px 0 0">Horas que se liberaron en la agenda. Nadie recibe mensaje hasta que usted confirme.</p>'+a.map(card).join('')+'</div>':''}
+function seguir(){
+ const prev=Math.max(0,...MSGS.map(m=>m.i||0)),t0=Date.now();clearInterval(window.__wi);
+ const IC={enviado:'✔',pendiente:'⏳',error:'✘',cancelado:'—'};
+ window.__wi=setInterval(async()=>{
+  if(Date.now()-t0>300000){clearInterval(window.__wi);msg('El servidor aún no informó el resultado. Revise «Actividad → Mensajes enviados» en unos minutos; el equipo también recibirá un WhatsApp.','bad');return}
+  await cargar();
+  const nv=MSGS.filter(m=>(m.i||0)>prev&&m.p!=='Equipo');
+  if(!nv.length)return;
+  const fin=nv.every(m=>m.e!=='pendiente');
+  msg((fin?'Resultado: ':'En proceso: ')+nv.map(m=>IC[m.e]+' '+m.k+' a '+m.p+' ('+(m.c==='correo'?'correo':'WhatsApp')+' · '+m.e+(m.x?' · '+m.x:'')+')').join(' · '),nv.some(m=>m.e==='error')?'bad':'good');
+  if(fin)clearInterval(window.__wi)},window.__seguirMs||20000)}
 async function hora(id,a,nom){if(a==='confirmar_hora'&&nom&&!confirm('Se enviará un WhatsApp a '+nom+' ofreciéndole esta hora. ¿Continuar?'))return;if(await enviar({tipo:'accion',liberacion:id,accion:a}))setTimeout(cargar,1500)}
 const E=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function cargar(){
